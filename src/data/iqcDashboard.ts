@@ -157,6 +157,27 @@ export function sortDashboardMaterials<T extends DashboardMaterialBase>(
 export const DASHBOARD_LIST_VISIBLE_COUNT = 5;
 
 /**
+ * 按供应商筛选看板物料行，'全部' 返回原列表。
+ * 供应商取值为具体供应商名称，与行数据的 supplier 字段一致。
+ */
+export function filterDashboardMaterialsBySupplier<T extends DashboardMaterialBase>(
+  items: T[],
+  supplier: string,
+): T[] {
+  if (supplier === '全部') return items;
+  return items.filter((item) => item.supplier === supplier);
+}
+
+/** 汇总看板物料行的供应商（按首次出现顺序去重），供筛选控件使用 */
+export function getDashboardSuppliers<T extends DashboardMaterialBase>(items: T[]): string[] {
+  const suppliers: string[] = [];
+  for (const item of items) {
+    if (!suppliers.includes(item.supplier)) suppliers.push(item.supplier);
+  }
+  return suppliers;
+}
+
+/**
  * 按检验状态筛选我的检验任务，'全部' 返回原列表。
  * 状态取值为 '待抽样' / '检验中'，与任务行的 status 字段一致。
  */

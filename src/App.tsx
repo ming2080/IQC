@@ -72,12 +72,15 @@ import {
   getInspectionConclusionSummary,
   filterInspectionResultsByConclusion,
   filterDashboardMaterialsByKeyword,
+  filterDashboardMaterialsBySupplier,
+  getDashboardSuppliers,
   filterMyInspectionsByStatus,
   sortDashboardMaterials,
   limitDashboardMaterials,
 } from './data/iqcDashboard';
 import DashboardSearchBar from './components/DashboardSearchBar';
 import DashboardSortControl from './components/DashboardSortControl';
+import DashboardSupplierFilterControl from './components/DashboardSupplierFilterControl';
 import DashboardListToggle from './components/DashboardListToggle';
 import MyInspectionStatusFilterControl from './components/MyInspectionStatusFilterControl';
 
@@ -618,19 +621,35 @@ export default function App() {
   const [searchTerm, setSearchTerm] = useState('');
   const [resultConclusionFilter, setResultConclusionFilter] = useState<InspectionConclusionFilter>('全部');
   const [dashboardSortOrder, setDashboardSortOrder] = useState<DashboardMaterialSort>('默认');
+  const [dashboardSupplierFilter, setDashboardSupplierFilter] = useState('全部');
   const [dashboardListsExpanded, setDashboardListsExpanded] = useState(false);
   const resultConclusionSummary = getInspectionConclusionSummary(INSPECTION_RESULTS);
+  // 供应商筛选选项：三张清单的供应商去重汇总，'全部' 在首位
+  const dashboardSupplierOptions = ['全部', ...getDashboardSuppliers([...PENDING_MATERIALS, ...INSPECTING_MATERIALS, ...INSPECTION_RESULTS])];
+  const dashboardSupplierCounts: Record<string, number> = { '全部': PENDING_MATERIALS.length + INSPECTING_MATERIALS.length + INSPECTION_RESULTS.length };
+  for (const item of [...PENDING_MATERIALS, ...INSPECTING_MATERIALS, ...INSPECTION_RESULTS]) {
+    dashboardSupplierCounts[item.supplier] = (dashboardSupplierCounts[item.supplier] ?? 0) + 1;
+  }
   const filteredPendingMaterials = sortDashboardMaterials(
-    filterDashboardMaterialsByKeyword(PENDING_MATERIALS, searchTerm),
+    filterDashboardMaterialsByKeyword(
+      filterDashboardMaterialsBySupplier(PENDING_MATERIALS, dashboardSupplierFilter),
+      searchTerm,
+    ),
     dashboardSortOrder,
   );
   const filteredInspectingMaterials = sortDashboardMaterials(
-    filterDashboardMaterialsByKeyword(INSPECTING_MATERIALS, searchTerm),
+    filterDashboardMaterialsByKeyword(
+      filterDashboardMaterialsBySupplier(INSPECTING_MATERIALS, dashboardSupplierFilter),
+      searchTerm,
+    ),
     dashboardSortOrder,
   );
   const filteredInspectionResults = sortDashboardMaterials(
     filterDashboardMaterialsByKeyword(
-      filterInspectionResultsByConclusion(INSPECTION_RESULTS, resultConclusionFilter),
+      filterDashboardMaterialsBySupplier(
+        filterInspectionResultsByConclusion(INSPECTION_RESULTS, resultConclusionFilter),
+        dashboardSupplierFilter,
+      ),
       searchTerm,
     ),
     dashboardSortOrder,
@@ -4330,7 +4349,7 @@ export default function App() {
                 </div>
               </div>
 
-              {/* 清单关键词搜索与排序：编码 / 名称 / 供应商 / 检验员 */}
+              {/* 清单关键词搜索、供应商筛选与排序：编码 / 名称 / 供应商 / 检验员 */}
               <div className="flex flex-col md:flex-row gap-3">
                 <div className="flex-1 min-w-0">
                   <DashboardSearchBar
@@ -4340,6 +4359,12 @@ export default function App() {
                     matchedCount={filteredPendingMaterials.length + filteredInspectingMaterials.length + filteredInspectionResults.length}
                   />
                 </div>
+                <DashboardSupplierFilterControl
+                  value={dashboardSupplierFilter}
+                  options={dashboardSupplierOptions}
+                  counts={dashboardSupplierCounts}
+                  onChange={setDashboardSupplierFilter}
+                />
                 <DashboardSortControl value={dashboardSortOrder} onChange={setDashboardSortOrder} />
               </div>
 
