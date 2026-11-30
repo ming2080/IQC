@@ -48,3 +48,6 @@ export type MyInspectionStatus = '待抽样' | '检验中';
 
 /** 我的检验任务状态筛选（含全部） */
 export type MyInspectionStatusFilter = '全部' | MyInspectionStatus;
+
+/** 我的检验任务加急筛选：全部 / 仅加急（urgent 字段为 '是' 的任务） */
+export type MyInspectionUrgentFilter = '全部' | '仅加急';

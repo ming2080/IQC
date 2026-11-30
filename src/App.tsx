@@ -59,7 +59,7 @@ import {
   Cell,
   ComposedChart
 } from 'recharts';
-import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter } from './types';
+import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter } from './types';
 import {
   PENDING_MATERIALS,
   INSPECTING_MATERIALS,
@@ -75,6 +75,7 @@ import {
   filterDashboardMaterialsBySupplier,
   getDashboardSuppliers,
   filterMyInspectionsByStatus,
+  filterMyInspectionsByUrgent,
   sortDashboardMaterials,
   limitDashboardMaterials,
 } from './data/iqcDashboard';
@@ -83,6 +84,7 @@ import DashboardSortControl from './components/DashboardSortControl';
 import DashboardSupplierFilterControl from './components/DashboardSupplierFilterControl';
 import DashboardListToggle from './components/DashboardListToggle';
 import MyInspectionStatusFilterControl from './components/MyInspectionStatusFilterControl';
+import MyInspectionUrgentFilterControl from './components/MyInspectionUrgentFilterControl';
 
 const INITIAL_DISPATCH_LIST = [
   { id: 1, code: '8020080001', name: '高灵敏度霍尔传感器', mlot: 'MLOT202610-1', lpn: 'LPN001', supplierCode: '100021', supplierAbbr: '群创光电', batch: '20261020', qty: 5000, orderNo: 'W01110015', goodsNo: '0001805901', spot: '是', paperless: '否', wms: '是', failReason: '', dispatcher: '陈静', inspector: '李明', status: '已派单', remark: '加急件' },
@@ -711,6 +713,7 @@ export default function App() {
   const [inspectMaterialCode, setInspectMaterialCode] = useState('');
   const [inspectSupplierCode, setInspectSupplierCode] = useState('');
   const [inspectStatusFilter, setInspectStatusFilter] = useState<MyInspectionStatusFilter>('全部');
+  const [inspectUrgentFilter, setInspectUrgentFilter] = useState<MyInspectionUrgentFilter>('全部');
   const [inspectList, setInspectList] = useState(INITIAL_MY_INSPECTION_LIST);
 
   // IQC Audit states
@@ -3203,10 +3206,11 @@ export default function App() {
     setWmsList(INITIAL_WMS_PENDING_LIST);
   };
 
-  /** 我的检验筛选：状态筛选与物料编码、供方代码组合生效 */
-  const filterInspectList = (code: string, supplier: string, status: MyInspectionStatusFilter) => {
+  /** 我的检验筛选：状态筛选、加急筛选与物料编码、供方代码组合生效 */
+  const filterInspectList = (code: string, supplier: string, status: MyInspectionStatusFilter, urgent: MyInspectionUrgentFilter) => {
     const byStatus = filterMyInspectionsByStatus(INITIAL_MY_INSPECTION_LIST, status);
-    const filtered = byStatus.filter(item => {
+    const byUrgent = filterMyInspectionsByUrgent(byStatus, urgent);
+    const filtered = byUrgent.filter(item => {
       const matchCode = code ? item.code.includes(code) : true;
       const matchSupplier = supplier ? item.supplierCode.includes(supplier) : true;
       return matchCode && matchSupplier;
@@ -3215,19 +3219,26 @@ export default function App() {
   };
 
   const handleSearchInspect = () => {
-    filterInspectList(inspectMaterialCode, inspectSupplierCode, inspectStatusFilter);
+    filterInspectList(inspectMaterialCode, inspectSupplierCode, inspectStatusFilter, inspectUrgentFilter);
   };
 
   /** 状态按钮切换后立即重新筛选，不用再点查询 */
   const handleInspectStatusChange = (status: MyInspectionStatusFilter) => {
     setInspectStatusFilter(status);
-    filterInspectList(inspectMaterialCode, inspectSupplierCode, status);
+    filterInspectList(inspectMaterialCode, inspectSupplierCode, status, inspectUrgentFilter);
+  };
+
+  /** 加急按钮切换后立即重新筛选，不用再点查询 */
+  const handleInspectUrgentChange = (urgent: MyInspectionUrgentFilter) => {
+    setInspectUrgentFilter(urgent);
+    filterInspectList(inspectMaterialCode, inspectSupplierCode, inspectStatusFilter, urgent);
   };
 
   const handleResetInspect = () => {
     setInspectMaterialCode('');
     setInspectSupplierCode('');
     setInspectStatusFilter('全部');
+    setInspectUrgentFilter('全部');
     setInspectList(INITIAL_MY_INSPECTION_LIST);
   };
 
@@ -7189,6 +7200,15 @@ export default function App() {
                     '全部': INITIAL_MY_INSPECTION_LIST.length,
                     '待抽样': INITIAL_MY_INSPECTION_LIST.filter(item => item.status === '待抽样').length,
                     '检验中': INITIAL_MY_INSPECTION_LIST.filter(item => item.status === '检验中').length,
+                  }}
+                />
+
+                <MyInspectionUrgentFilterControl
+                  value={inspectUrgentFilter}
+                  onChange={handleInspectUrgentChange}
+                  counts={{
+                    '全部': INITIAL_MY_INSPECTION_LIST.length,
+                    '仅加急': INITIAL_MY_INSPECTION_LIST.filter(item => item.urgent === '是').length,
                   }}
                 />
 

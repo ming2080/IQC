@@ -8,6 +8,7 @@ import type {
   InspectionConclusionFilter,
   DashboardMaterialSort,
   MyInspectionStatusFilter,
+  MyInspectionUrgentFilter,
 } from '../types';
 
 /** 首页待检物料清单 */
@@ -187,6 +188,18 @@ export function filterMyInspectionsByStatus<T extends { status: string }>(
 ): T[] {
   if (filter === '全部') return items;
   return items.filter((item) => item.status === filter);
+}
+
+/**
+ * 按加急筛选我的检验任务，'全部' 返回原列表，
+ * '仅加急' 只保留 urgent 字段为 '是' 的任务。
+ */
+export function filterMyInspectionsByUrgent<T extends { urgent: string }>(
+  items: T[],
+  filter: MyInspectionUrgentFilter,
+): T[] {
+  if (filter === '全部') return items;
+  return items.filter((item) => item.urgent === '是');
 }
 
 /**
