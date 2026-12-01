@@ -76,6 +76,8 @@ import {
   getDashboardSuppliers,
   filterMyInspectionsByStatus,
   filterMyInspectionsByUrgent,
+  filterMyInspectionsBySupplier,
+  getMyInspectionSuppliers,
   sortDashboardMaterials,
   limitDashboardMaterials,
 } from './data/iqcDashboard';
@@ -85,6 +87,7 @@ import DashboardSupplierFilterControl from './components/DashboardSupplierFilter
 import DashboardListToggle from './components/DashboardListToggle';
 import MyInspectionStatusFilterControl from './components/MyInspectionStatusFilterControl';
 import MyInspectionUrgentFilterControl from './components/MyInspectionUrgentFilterControl';
+import MyInspectionSupplierFilterControl from './components/MyInspectionSupplierFilterControl';
 
 const INITIAL_DISPATCH_LIST = [
   { id: 1, code: '8020080001', name: '高灵敏度霍尔传感器', mlot: 'MLOT202610-1', lpn: 'LPN001', supplierCode: '100021', supplierAbbr: '群创光电', batch: '20261020', qty: 5000, orderNo: 'W01110015', goodsNo: '0001805901', spot: '是', paperless: '否', wms: '是', failReason: '', dispatcher: '陈静', inspector: '李明', status: '已派单', remark: '加急件' },
@@ -714,7 +717,14 @@ export default function App() {
   const [inspectSupplierCode, setInspectSupplierCode] = useState('');
   const [inspectStatusFilter, setInspectStatusFilter] = useState<MyInspectionStatusFilter>('全部');
   const [inspectUrgentFilter, setInspectUrgentFilter] = useState<MyInspectionUrgentFilter>('全部');
+  const [inspectSupplierFilter, setInspectSupplierFilter] = useState('全部');
   const [inspectList, setInspectList] = useState(INITIAL_MY_INSPECTION_LIST);
+  /** 我的检验供方筛选选项与各供方任务条数：'全部' 在首位 */
+  const inspectSupplierOptions = ['全部', ...getMyInspectionSuppliers(INITIAL_MY_INSPECTION_LIST)];
+  const inspectSupplierCounts: Record<string, number> = { '全部': INITIAL_MY_INSPECTION_LIST.length };
+  for (const item of INITIAL_MY_INSPECTION_LIST) {
+    inspectSupplierCounts[item.supplierAbbr] = (inspectSupplierCounts[item.supplierAbbr] ?? 0) + 1;
+  }
 
   // IQC Audit states
   const [iqcAuditOpen, setIqcAuditOpen] = useState(false);
@@ -3206,11 +3216,12 @@ export default function App() {
     setWmsList(INITIAL_WMS_PENDING_LIST);
   };
 
-  /** 我的检验筛选：状态筛选、加急筛选与物料编码、供方代码组合生效 */
-  const filterInspectList = (code: string, supplier: string, status: MyInspectionStatusFilter, urgent: MyInspectionUrgentFilter) => {
+  /** 我的检验筛选：状态筛选、加急筛选、供方筛选与物料编码、供方代码组合生效 */
+  const filterInspectList = (code: string, supplier: string, status: MyInspectionStatusFilter, urgent: MyInspectionUrgentFilter, supplierName: string) => {
     const byStatus = filterMyInspectionsByStatus(INITIAL_MY_INSPECTION_LIST, status);
     const byUrgent = filterMyInspectionsByUrgent(byStatus, urgent);
-    const filtered = byUrgent.filter(item => {
+    const bySupplier = filterMyInspectionsBySupplier(byUrgent, supplierName);
+    const filtered = bySupplier.filter(item => {
       const matchCode = code ? item.code.includes(code) : true;
       const matchSupplier = supplier ? item.supplierCode.includes(supplier) : true;
       return matchCode && matchSupplier;
@@ -3219,19 +3230,25 @@ export default function App() {
   };
 
   const handleSearchInspect = () => {
-    filterInspectList(inspectMaterialCode, inspectSupplierCode, inspectStatusFilter, inspectUrgentFilter);
+    filterInspectList(inspectMaterialCode, inspectSupplierCode, inspectStatusFilter, inspectUrgentFilter, inspectSupplierFilter);
   };
 
   /** 状态按钮切换后立即重新筛选，不用再点查询 */
   const handleInspectStatusChange = (status: MyInspectionStatusFilter) => {
     setInspectStatusFilter(status);
-    filterInspectList(inspectMaterialCode, inspectSupplierCode, status, inspectUrgentFilter);
+    filterInspectList(inspectMaterialCode, inspectSupplierCode, status, inspectUrgentFilter, inspectSupplierFilter);
   };
 
   /** 加急按钮切换后立即重新筛选，不用再点查询 */
   const handleInspectUrgentChange = (urgent: MyInspectionUrgentFilter) => {
     setInspectUrgentFilter(urgent);
-    filterInspectList(inspectMaterialCode, inspectSupplierCode, inspectStatusFilter, urgent);
+    filterInspectList(inspectMaterialCode, inspectSupplierCode, inspectStatusFilter, urgent, inspectSupplierFilter);
+  };
+
+  /** 供方下拉切换后立即重新筛选，不用再点查询 */
+  const handleInspectSupplierChange = (supplierName: string) => {
+    setInspectSupplierFilter(supplierName);
+    filterInspectList(inspectMaterialCode, inspectSupplierCode, inspectStatusFilter, inspectUrgentFilter, supplierName);
   };
 
   const handleResetInspect = () => {
@@ -3239,6 +3256,7 @@ export default function App() {
     setInspectSupplierCode('');
     setInspectStatusFilter('全部');
     setInspectUrgentFilter('全部');
+    setInspectSupplierFilter('全部');
     setInspectList(INITIAL_MY_INSPECTION_LIST);
   };
 
@@ -7210,6 +7228,13 @@ export default function App() {
                     '全部': INITIAL_MY_INSPECTION_LIST.length,
                     '仅加急': INITIAL_MY_INSPECTION_LIST.filter(item => item.urgent === '是').length,
                   }}
+                />
+
+                <MyInspectionSupplierFilterControl
+                  value={inspectSupplierFilter}
+                  options={inspectSupplierOptions}
+                  counts={inspectSupplierCounts}
+                  onChange={handleInspectSupplierChange}
                 />
 
                 <div className="flex items-center space-x-2 ml-auto">

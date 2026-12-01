@@ -203,6 +203,27 @@ export function filterMyInspectionsByUrgent<T extends { urgent: string }>(
 }
 
 /**
+ * 按供方简称筛选我的检验任务，'全部' 返回原列表。
+ * 供方简称取值为具体供方简称，与任务行的 supplierAbbr 字段一致。
+ */
+export function filterMyInspectionsBySupplier<T extends { supplierAbbr: string }>(
+  items: T[],
+  supplier: string,
+): T[] {
+  if (supplier === '全部') return items;
+  return items.filter((item) => item.supplierAbbr === supplier);
+}
+
+/** 汇总我的检验任务的供方简称（按首次出现顺序去重），供筛选控件使用 */
+export function getMyInspectionSuppliers<T extends { supplierAbbr: string }>(items: T[]): string[] {
+  const suppliers: string[] = [];
+  for (const item of items) {
+    if (!suppliers.includes(item.supplierAbbr)) suppliers.push(item.supplierAbbr);
+  }
+  return suppliers;
+}
+
+/**
  * 看板清单截取：收起时只取前 DASHBOARD_LIST_VISIBLE_COUNT 条，
  * 展开时返回全部。返回新数组，不改动原列表。
  */
