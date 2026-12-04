@@ -51,3 +51,9 @@ export type MyInspectionStatusFilter = '全部' | MyInspectionStatus;
 
 /** 我的检验任务加急筛选：全部 / 仅加急（urgent 字段为 '是' 的任务） */
 export type MyInspectionUrgentFilter = '全部' | '仅加急';
+
+/** IQC主管审核检验员结论 */
+export type IqcAuditConclusion = '合格' | '不合格';
+
+/** IQC主管审核结论筛选（含全部） */
+export type IqcAuditConclusionFilter = '全部' | IqcAuditConclusion;

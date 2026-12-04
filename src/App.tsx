@@ -59,7 +59,7 @@ import {
   Cell,
   ComposedChart
 } from 'recharts';
-import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter } from './types';
+import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter } from './types';
 import {
   PENDING_MATERIALS,
   INSPECTING_MATERIALS,
@@ -78,6 +78,8 @@ import {
   filterMyInspectionsByUrgent,
   filterMyInspectionsBySupplier,
   getMyInspectionSuppliers,
+  filterIqcAuditListByConclusion,
+  getIqcAuditConclusionCounts,
   sortDashboardMaterials,
   limitDashboardMaterials,
 } from './data/iqcDashboard';
@@ -88,6 +90,7 @@ import DashboardListToggle from './components/DashboardListToggle';
 import MyInspectionStatusFilterControl from './components/MyInspectionStatusFilterControl';
 import MyInspectionUrgentFilterControl from './components/MyInspectionUrgentFilterControl';
 import MyInspectionSupplierFilterControl from './components/MyInspectionSupplierFilterControl';
+import IqcAuditConclusionFilterControl from './components/IqcAuditConclusionFilterControl';
 
 const INITIAL_DISPATCH_LIST = [
   { id: 1, code: '8020080001', name: '高灵敏度霍尔传感器', mlot: 'MLOT202610-1', lpn: 'LPN001', supplierCode: '100021', supplierAbbr: '群创光电', batch: '20261020', qty: 5000, orderNo: 'W01110015', goodsNo: '0001805901', spot: '是', paperless: '否', wms: '是', failReason: '', dispatcher: '陈静', inspector: '李明', status: '已派单', remark: '加急件' },
@@ -729,18 +732,31 @@ export default function App() {
   // IQC Audit states
   const [iqcAuditOpen, setIqcAuditOpen] = useState(false);
   const [iqcMaterialCode, setIqcMaterialCode] = useState('');
+  const [iqcConclusionFilter, setIqcConclusionFilter] = useState<IqcAuditConclusionFilter>('全部');
   const [iqcAuditList, setIqcAuditList] = useState(INITIAL_IQC_AUDIT_LIST);
 
-  const handleSearchIqcAudit = () => {
-    let filtered = INITIAL_IQC_AUDIT_LIST;
-    if (iqcMaterialCode.trim()) {
-      filtered = filtered.filter(item => item.code.includes(iqcMaterialCode.trim()));
-    }
+  /** IQC主管审核筛选：结论筛选与物料编码组合生效 */
+  const filterIqcAuditList = (code: string, conclusion: IqcAuditConclusionFilter) => {
+    const byConclusion = filterIqcAuditListByConclusion(INITIAL_IQC_AUDIT_LIST, conclusion);
+    const filtered = code.trim()
+      ? byConclusion.filter(item => item.code.includes(code.trim()))
+      : byConclusion;
     setIqcAuditList(filtered);
+  };
+
+  const handleSearchIqcAudit = () => {
+    filterIqcAuditList(iqcMaterialCode, iqcConclusionFilter);
+  };
+
+  /** 结论按钮切换后立即重新筛选，不用再点查询 */
+  const handleIqcConclusionChange = (conclusion: IqcAuditConclusionFilter) => {
+    setIqcConclusionFilter(conclusion);
+    filterIqcAuditList(iqcMaterialCode, conclusion);
   };
 
   const handleResetIqcAudit = () => {
     setIqcMaterialCode('');
+    setIqcConclusionFilter('全部');
     setIqcAuditList(INITIAL_IQC_AUDIT_LIST);
   };
 
@@ -7373,6 +7389,12 @@ export default function App() {
                   />
                 </div>
 
+                <IqcAuditConclusionFilterControl
+                  value={iqcConclusionFilter}
+                  onChange={handleIqcConclusionChange}
+                  counts={getIqcAuditConclusionCounts(INITIAL_IQC_AUDIT_LIST)}
+                />
+
                 <div className="flex items-center space-x-2 ml-auto">
                   <button
                     onClick={handleSearchIqcAudit}
@@ -7393,7 +7415,7 @@ export default function App() {
 
               <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
                 <div className="flex items-center justify-between text-xs text-slate-500">
-                  <span>IQC主管审核任务列表 (时间降序排列)</span>
+                  <span>IQC主管审核任务列表 (共 {iqcAuditList.length} 条，时间降序排列)</span>
                 </div>
 
                 <div className="overflow-x-auto border border-slate-200 rounded-xl">

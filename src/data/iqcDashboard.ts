@@ -9,6 +9,7 @@ import type {
   DashboardMaterialSort,
   MyInspectionStatusFilter,
   MyInspectionUrgentFilter,
+  IqcAuditConclusionFilter,
 } from '../types';
 
 /** 首页待检物料清单 */
@@ -221,6 +222,31 @@ export function getMyInspectionSuppliers<T extends { supplierAbbr: string }>(ite
     if (!suppliers.includes(item.supplierAbbr)) suppliers.push(item.supplierAbbr);
   }
   return suppliers;
+}
+
+/**
+ * 按检验员结论筛选 IQC主管审核任务，'全部' 返回原列表。
+ * 结论取值为 '合格' / '不合格'，与任务行的 conclusion 字段一致。
+ */
+export function filterIqcAuditListByConclusion<T extends { conclusion: string }>(
+  items: T[],
+  filter: IqcAuditConclusionFilter,
+): T[] {
+  if (filter === '全部') return items;
+  return items.filter((item) => item.conclusion === filter);
+}
+
+/** 汇总 IQC主管审核任务各结论的条数，'全部' 为总数，供筛选控件使用 */
+export function getIqcAuditConclusionCounts<T extends { conclusion: string }>(
+  items: T[],
+): Record<IqcAuditConclusionFilter, number> {
+  const counts: Record<IqcAuditConclusionFilter, number> = { '全部': items.length, '合格': 0, '不合格': 0 };
+  for (const item of items) {
+    if (item.conclusion === '合格' || item.conclusion === '不合格') {
+      counts[item.conclusion] += 1;
+    }
+  }
+  return counts;
 }
 
 /**
