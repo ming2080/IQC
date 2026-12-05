@@ -57,3 +57,9 @@ export type IqcAuditConclusion = '合格' | '不合格';
 
 /** IQC主管审核结论筛选（含全部） */
 export type IqcAuditConclusionFilter = '全部' | IqcAuditConclusion;
+
+/** 质量主管审核 IQC 主管结论 */
+export type QmAuditIqcConclusion = '合格' | '让步接收' | '退货';
+
+/** 质量主管审核 IQC 主管结论筛选（含全部） */
+export type QmAuditIqcConclusionFilter = '全部' | QmAuditIqcConclusion;

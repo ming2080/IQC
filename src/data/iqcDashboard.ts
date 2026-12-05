@@ -10,6 +10,8 @@ import type {
   MyInspectionStatusFilter,
   MyInspectionUrgentFilter,
   IqcAuditConclusionFilter,
+  QmAuditIqcConclusion,
+  QmAuditIqcConclusionFilter,
 } from '../types';
 
 /** 首页待检物料清单 */
@@ -244,6 +246,31 @@ export function getIqcAuditConclusionCounts<T extends { conclusion: string }>(
   for (const item of items) {
     if (item.conclusion === '合格' || item.conclusion === '不合格') {
       counts[item.conclusion] += 1;
+    }
+  }
+  return counts;
+}
+
+/**
+ * 按 IQC 主管结论筛选质量主管审核任务，'全部' 返回原列表。
+ * 结论取值为 '合格' / '让步接收' / '退货'，与任务行的 iqcConclusion 字段一致。
+ */
+export function filterQmAuditListByIqcConclusion<T extends { iqcConclusion: string }>(
+  items: T[],
+  filter: QmAuditIqcConclusionFilter,
+): T[] {
+  if (filter === '全部') return items;
+  return items.filter((item) => item.iqcConclusion === filter);
+}
+
+/** 汇总质量主管审核任务各 IQC 主管结论的条数，'全部' 为总数，供筛选控件使用 */
+export function getQmAuditIqcConclusionCounts<T extends { iqcConclusion: string }>(
+  items: T[],
+): Record<QmAuditIqcConclusionFilter, number> {
+  const counts: Record<QmAuditIqcConclusionFilter, number> = { '全部': items.length, '合格': 0, '让步接收': 0, '退货': 0 };
+  for (const item of items) {
+    if (item.iqcConclusion === '合格' || item.iqcConclusion === '让步接收' || item.iqcConclusion === '退货') {
+      counts[item.iqcConclusion as QmAuditIqcConclusion] += 1;
     }
   }
   return counts;

@@ -59,7 +59,7 @@ import {
   Cell,
   ComposedChart
 } from 'recharts';
-import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter } from './types';
+import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter, QmAuditIqcConclusionFilter } from './types';
 import {
   PENDING_MATERIALS,
   INSPECTING_MATERIALS,
@@ -80,6 +80,8 @@ import {
   getMyInspectionSuppliers,
   filterIqcAuditListByConclusion,
   getIqcAuditConclusionCounts,
+  filterQmAuditListByIqcConclusion,
+  getQmAuditIqcConclusionCounts,
   sortDashboardMaterials,
   limitDashboardMaterials,
 } from './data/iqcDashboard';
@@ -91,6 +93,7 @@ import MyInspectionStatusFilterControl from './components/MyInspectionStatusFilt
 import MyInspectionUrgentFilterControl from './components/MyInspectionUrgentFilterControl';
 import MyInspectionSupplierFilterControl from './components/MyInspectionSupplierFilterControl';
 import IqcAuditConclusionFilterControl from './components/IqcAuditConclusionFilterControl';
+import QmAuditIqcConclusionFilterControl from './components/QmAuditIqcConclusionFilterControl';
 
 const INITIAL_DISPATCH_LIST = [
   { id: 1, code: '8020080001', name: '高灵敏度霍尔传感器', mlot: 'MLOT202610-1', lpn: 'LPN001', supplierCode: '100021', supplierAbbr: '群创光电', batch: '20261020', qty: 5000, orderNo: 'W01110015', goodsNo: '0001805901', spot: '是', paperless: '否', wms: '是', failReason: '', dispatcher: '陈静', inspector: '李明', status: '已派单', remark: '加急件' },
@@ -762,18 +765,31 @@ export default function App() {
 
   // Quality Manager Audit states
   const [qmMaterialCode, setQmMaterialCode] = useState('');
+  const [qmIqcConclusionFilter, setQmIqcConclusionFilter] = useState<QmAuditIqcConclusionFilter>('全部');
   const [qmAuditList, setQmAuditList] = useState(INITIAL_QUALITY_MANAGER_AUDIT_LIST);
 
-  const handleSearchQmAudit = () => {
-    let filtered = INITIAL_QUALITY_MANAGER_AUDIT_LIST;
-    if (qmMaterialCode.trim()) {
-      filtered = filtered.filter(item => item.code.includes(qmMaterialCode.trim()));
-    }
+  /** 质量主管审核筛选：IQC 主管结论筛选与物料编码组合生效 */
+  const filterQmAuditList = (code: string, conclusion: QmAuditIqcConclusionFilter) => {
+    const byConclusion = filterQmAuditListByIqcConclusion(INITIAL_QUALITY_MANAGER_AUDIT_LIST, conclusion);
+    const filtered = code.trim()
+      ? byConclusion.filter(item => item.code.includes(code.trim()))
+      : byConclusion;
     setQmAuditList(filtered);
+  };
+
+  const handleSearchQmAudit = () => {
+    filterQmAuditList(qmMaterialCode, qmIqcConclusionFilter);
+  };
+
+  /** 结论按钮切换后立即重新筛选，不用再点查询 */
+  const handleQmIqcConclusionChange = (conclusion: QmAuditIqcConclusionFilter) => {
+    setQmIqcConclusionFilter(conclusion);
+    filterQmAuditList(qmMaterialCode, conclusion);
   };
 
   const handleResetQmAudit = () => {
     setQmMaterialCode('');
+    setQmIqcConclusionFilter('全部');
     setQmAuditList(INITIAL_QUALITY_MANAGER_AUDIT_LIST);
   };
 
@@ -7516,6 +7532,12 @@ export default function App() {
                     className="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs outline-none focus:border-indigo-500 w-48"
                   />
                 </div>
+
+                <QmAuditIqcConclusionFilterControl
+                  value={qmIqcConclusionFilter}
+                  onChange={handleQmIqcConclusionChange}
+                  counts={getQmAuditIqcConclusionCounts(INITIAL_QUALITY_MANAGER_AUDIT_LIST)}
+                />
 
                 <div className="flex items-center space-x-2 ml-auto">
                   <button
