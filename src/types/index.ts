@@ -63,3 +63,9 @@ export type QmAuditIqcConclusion = '合格' | '让步接收' | '退货';
 
 /** 质量主管审核 IQC 主管结论筛选（含全部） */
 export type QmAuditIqcConclusionFilter = '全部' | QmAuditIqcConclusion;
+
+/** 零星物料派单状态 */
+export type DispatchStatus = '已派单' | '主管审核' | '待抽样' | '检验中';
+
+/** 零星物料派单状态筛选（含全部） */
+export type DispatchStatusFilter = '全部' | DispatchStatus;

@@ -59,7 +59,7 @@ import {
   Cell,
   ComposedChart
 } from 'recharts';
-import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter, QmAuditIqcConclusionFilter } from './types';
+import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter, QmAuditIqcConclusionFilter, DispatchStatusFilter } from './types';
 import {
   PENDING_MATERIALS,
   INSPECTING_MATERIALS,
@@ -82,6 +82,8 @@ import {
   getIqcAuditConclusionCounts,
   filterQmAuditListByIqcConclusion,
   getQmAuditIqcConclusionCounts,
+  filterDispatchListByStatus,
+  getDispatchStatusCounts,
   sortDashboardMaterials,
   limitDashboardMaterials,
 } from './data/iqcDashboard';
@@ -94,6 +96,7 @@ import MyInspectionUrgentFilterControl from './components/MyInspectionUrgentFilt
 import MyInspectionSupplierFilterControl from './components/MyInspectionSupplierFilterControl';
 import IqcAuditConclusionFilterControl from './components/IqcAuditConclusionFilterControl';
 import QmAuditIqcConclusionFilterControl from './components/QmAuditIqcConclusionFilterControl';
+import DispatchStatusFilterControl from './components/DispatchStatusFilterControl';
 
 const INITIAL_DISPATCH_LIST = [
   { id: 1, code: '8020080001', name: '高灵敏度霍尔传感器', mlot: 'MLOT202610-1', lpn: 'LPN001', supplierCode: '100021', supplierAbbr: '群创光电', batch: '20261020', qty: 5000, orderNo: 'W01110015', goodsNo: '0001805901', spot: '是', paperless: '否', wms: '是', failReason: '', dispatcher: '陈静', inspector: '李明', status: '已派单', remark: '加急件' },
@@ -708,6 +711,7 @@ export default function App() {
   const [filterMaterialCode, setFilterMaterialCode] = useState('');
   const [filterSupplierCode, setFilterSupplierCode] = useState('');
   const [filterGoodsNo, setFilterGoodsNo] = useState('');
+  const [dispatchStatusFilter, setDispatchStatusFilter] = useState<DispatchStatusFilter>('全部');
   const [dispatchList, setDispatchList] = useState(INITIAL_DISPATCH_LIST);
   const [showAddModal, setShowAddModal] = useState(false);
 
@@ -3210,20 +3214,33 @@ export default function App() {
     }, 1000);
   };
 
-  const handleSearchDispatch = () => {
-    let filtered = INITIAL_DISPATCH_LIST.filter(item => {
-      const matchCode = filterMaterialCode ? item.code.includes(filterMaterialCode) : true;
-      const matchSupplier = filterSupplierCode ? item.supplierCode.includes(filterSupplierCode) : true;
-      const matchGoods = filterGoodsNo ? item.goodsNo.includes(filterGoodsNo) : true;
+  /** 零星物料派单筛选：派单状态筛选与物料编码、供方代码、收货单号组合生效 */
+  const filterDispatchList = (code: string, supplier: string, goods: string, status: DispatchStatusFilter) => {
+    const byStatus = filterDispatchListByStatus(INITIAL_DISPATCH_LIST, status);
+    const filtered = byStatus.filter(item => {
+      const matchCode = code ? item.code.includes(code) : true;
+      const matchSupplier = supplier ? item.supplierCode.includes(supplier) : true;
+      const matchGoods = goods ? item.goodsNo.includes(goods) : true;
       return matchCode && matchSupplier && matchGoods;
     });
     setDispatchList(filtered);
+  };
+
+  const handleSearchDispatch = () => {
+    filterDispatchList(filterMaterialCode, filterSupplierCode, filterGoodsNo, dispatchStatusFilter);
+  };
+
+  /** 状态按钮切换后立即重新筛选，不用再点查询 */
+  const handleDispatchStatusChange = (status: DispatchStatusFilter) => {
+    setDispatchStatusFilter(status);
+    filterDispatchList(filterMaterialCode, filterSupplierCode, filterGoodsNo, status);
   };
 
   const handleResetDispatch = () => {
     setFilterMaterialCode('');
     setFilterSupplierCode('');
     setFilterGoodsNo('');
+    setDispatchStatusFilter('全部');
     setDispatchList(INITIAL_DISPATCH_LIST);
   };
 
@@ -5192,6 +5209,14 @@ export default function App() {
                     value={filterGoodsNo}
                     onChange={(e) => setFilterGoodsNo(e.target.value)}
                     className="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs outline-none focus:border-indigo-500 w-44"
+                  />
+                </div>
+
+                <div className="w-full">
+                  <DispatchStatusFilterControl
+                    value={dispatchStatusFilter}
+                    onChange={handleDispatchStatusChange}
+                    counts={getDispatchStatusCounts(INITIAL_DISPATCH_LIST)}
                   />
                 </div>
 

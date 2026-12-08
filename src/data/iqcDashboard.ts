@@ -12,6 +12,8 @@ import type {
   IqcAuditConclusionFilter,
   QmAuditIqcConclusion,
   QmAuditIqcConclusionFilter,
+  DispatchStatus,
+  DispatchStatusFilter,
 } from '../types';
 
 /** 首页待检物料清单 */
@@ -271,6 +273,31 @@ export function getQmAuditIqcConclusionCounts<T extends { iqcConclusion: string 
   for (const item of items) {
     if (item.iqcConclusion === '合格' || item.iqcConclusion === '让步接收' || item.iqcConclusion === '退货') {
       counts[item.iqcConclusion as QmAuditIqcConclusion] += 1;
+    }
+  }
+  return counts;
+}
+
+/**
+ * 按派单状态筛选零星物料派单任务，'全部' 返回原列表。
+ * 状态取值为 '已派单' / '主管审核' / '待抽样' / '检验中'，与任务行的 status 字段一致。
+ */
+export function filterDispatchListByStatus<T extends { status: string }>(
+  items: T[],
+  filter: DispatchStatusFilter,
+): T[] {
+  if (filter === '全部') return items;
+  return items.filter((item) => item.status === filter);
+}
+
+/** 汇总零星物料派单任务各状态的条数，'全部' 为总数，供筛选控件使用 */
+export function getDispatchStatusCounts<T extends { status: string }>(
+  items: T[],
+): Record<DispatchStatusFilter, number> {
+  const counts: Record<DispatchStatusFilter, number> = { '全部': items.length, '已派单': 0, '主管审核': 0, '待抽样': 0, '检验中': 0 };
+  for (const item of items) {
+    if (item.status === '已派单' || item.status === '主管审核' || item.status === '待抽样' || item.status === '检验中') {
+      counts[item.status as DispatchStatus] += 1;
     }
   }
   return counts;
