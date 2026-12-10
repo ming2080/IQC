@@ -14,6 +14,8 @@ import type {
   QmAuditIqcConclusionFilter,
   DispatchStatus,
   DispatchStatusFilter,
+  CompProgress,
+  CompProgressFilter,
 } from '../types';
 
 /** 首页待检物料清单 */
@@ -298,6 +300,31 @@ export function getDispatchStatusCounts<T extends { status: string }>(
   for (const item of items) {
     if (item.status === '已派单' || item.status === '主管审核' || item.status === '待抽样' || item.status === '检验中') {
       counts[item.status as DispatchStatus] += 1;
+    }
+  }
+  return counts;
+}
+
+/**
+ * 按检验进度筛选综合查询任务，'全部' 返回原列表。
+ * 进度取值为 '待抽样' / '检验中' / 'IQC主管审核' / '质量主管审核' / '已完结'，与任务行的 progress 字段一致。
+ */
+export function filterComprehensiveListByProgress<T extends { progress: string }>(
+  items: T[],
+  filter: CompProgressFilter,
+): T[] {
+  if (filter === '全部') return items;
+  return items.filter((item) => item.progress === filter);
+}
+
+/** 汇总综合查询任务各检验进度的条数，'全部' 为总数，供筛选控件使用 */
+export function getComprehensiveProgressCounts<T extends { progress: string }>(
+  items: T[],
+): Record<CompProgressFilter, number> {
+  const counts: Record<CompProgressFilter, number> = { '全部': items.length, '待抽样': 0, '检验中': 0, 'IQC主管审核': 0, '质量主管审核': 0, '已完结': 0 };
+  for (const item of items) {
+    if (item.progress === '待抽样' || item.progress === '检验中' || item.progress === 'IQC主管审核' || item.progress === '质量主管审核' || item.progress === '已完结') {
+      counts[item.progress as CompProgress] += 1;
     }
   }
   return counts;

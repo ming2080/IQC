@@ -59,7 +59,7 @@ import {
   Cell,
   ComposedChart
 } from 'recharts';
-import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter, QmAuditIqcConclusionFilter, DispatchStatusFilter } from './types';
+import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter, QmAuditIqcConclusionFilter, DispatchStatusFilter, CompProgressFilter } from './types';
 import {
   PENDING_MATERIALS,
   INSPECTING_MATERIALS,
@@ -84,6 +84,8 @@ import {
   getQmAuditIqcConclusionCounts,
   filterDispatchListByStatus,
   getDispatchStatusCounts,
+  filterComprehensiveListByProgress,
+  getComprehensiveProgressCounts,
   sortDashboardMaterials,
   limitDashboardMaterials,
 } from './data/iqcDashboard';
@@ -97,6 +99,7 @@ import MyInspectionSupplierFilterControl from './components/MyInspectionSupplier
 import IqcAuditConclusionFilterControl from './components/IqcAuditConclusionFilterControl';
 import QmAuditIqcConclusionFilterControl from './components/QmAuditIqcConclusionFilterControl';
 import DispatchStatusFilterControl from './components/DispatchStatusFilterControl';
+import CompProgressFilterControl from './components/CompProgressFilterControl';
 
 const INITIAL_DISPATCH_LIST = [
   { id: 1, code: '8020080001', name: '高灵敏度霍尔传感器', mlot: 'MLOT202610-1', lpn: 'LPN001', supplierCode: '100021', supplierAbbr: '群创光电', batch: '20261020', qty: 5000, orderNo: 'W01110015', goodsNo: '0001805901', spot: '是', paperless: '否', wms: '是', failReason: '', dispatcher: '陈静', inspector: '李明', status: '已派单', remark: '加急件' },
@@ -802,17 +805,30 @@ export default function App() {
   const [compMaterialName, setCompMaterialName] = useState('');
   const [compSupplierCode, setCompSupplierCode] = useState('');
   const [compSupplierAbbr, setCompSupplierAbbr] = useState('');
+  const [compProgressFilter, setCompProgressFilter] = useState<CompProgressFilter>('全部');
   const [compList, setCompList] = useState(INITIAL_COMPREHENSIVE_QUERY_LIST);
 
-  const handleSearchComp = () => {
-    let filtered = INITIAL_COMPREHENSIVE_QUERY_LIST;
-    if (compMaterialCode.trim()) {
-      filtered = filtered.filter(item => item.code.includes(compMaterialCode.trim()));
+  /** 综合查询筛选：检验进度筛选与物料编码、物料名称组合生效 */
+  const filterComprehensiveList = (code: string, name: string, progress: CompProgressFilter) => {
+    const byProgress = filterComprehensiveListByProgress(INITIAL_COMPREHENSIVE_QUERY_LIST, progress);
+    let filtered = byProgress;
+    if (code.trim()) {
+      filtered = filtered.filter(item => item.code.includes(code.trim()));
     }
-    if (compMaterialName.trim()) {
-      filtered = filtered.filter(item => item.name.includes(compMaterialName.trim()));
+    if (name.trim()) {
+      filtered = filtered.filter(item => item.name.includes(name.trim()));
     }
     setCompList(filtered);
+  };
+
+  const handleSearchComp = () => {
+    filterComprehensiveList(compMaterialCode, compMaterialName, compProgressFilter);
+  };
+
+  /** 进度按钮切换后立即重新筛选，不用再点查询 */
+  const handleCompProgressChange = (progress: CompProgressFilter) => {
+    setCompProgressFilter(progress);
+    filterComprehensiveList(compMaterialCode, compMaterialName, progress);
   };
 
   const handleResetComp = () => {
@@ -820,6 +836,7 @@ export default function App() {
     setCompMaterialName('');
     setCompSupplierCode('');
     setCompSupplierAbbr('');
+    setCompProgressFilter('全部');
     setCompList(INITIAL_COMPREHENSIVE_QUERY_LIST);
   };
 
@@ -7784,6 +7801,14 @@ export default function App() {
                       <span>重置</span>
                     </button>
                   </div>
+                </div>
+
+                <div className="w-full pt-1 border-t border-slate-100">
+                  <CompProgressFilterControl
+                    value={compProgressFilter}
+                    onChange={handleCompProgressChange}
+                    counts={getComprehensiveProgressCounts(INITIAL_COMPREHENSIVE_QUERY_LIST)}
+                  />
                 </div>
               </div>
 

@@ -69,3 +69,9 @@ export type DispatchStatus = '已派单' | '主管审核' | '待抽样' | '检�
 
 /** 零星物料派单状态筛选（含全部） */
 export type DispatchStatusFilter = '全部' | DispatchStatus;
+
+/** 综合查询检验进度 */
+export type CompProgress = '待抽样' | '检验中' | 'IQC主管审核' | '质量主管审核' | '已完结';
+
+/** 综合查询检验进度筛选（含全部） */
+export type CompProgressFilter = '全部' | CompProgress;
