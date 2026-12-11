@@ -86,6 +86,9 @@ import {
   getDispatchStatusCounts,
   filterComprehensiveListByProgress,
   getComprehensiveProgressCounts,
+  filterComprehensiveListBySupplier,
+  getComprehensiveSuppliers,
+  getComprehensiveSupplierCounts,
   sortDashboardMaterials,
   limitDashboardMaterials,
 } from './data/iqcDashboard';
@@ -100,6 +103,7 @@ import IqcAuditConclusionFilterControl from './components/IqcAuditConclusionFilt
 import QmAuditIqcConclusionFilterControl from './components/QmAuditIqcConclusionFilterControl';
 import DispatchStatusFilterControl from './components/DispatchStatusFilterControl';
 import CompProgressFilterControl from './components/CompProgressFilterControl';
+import CompSupplierFilterControl from './components/CompSupplierFilterControl';
 
 const INITIAL_DISPATCH_LIST = [
   { id: 1, code: '8020080001', name: '高灵敏度霍尔传感器', mlot: 'MLOT202610-1', lpn: 'LPN001', supplierCode: '100021', supplierAbbr: '群创光电', batch: '20261020', qty: 5000, orderNo: 'W01110015', goodsNo: '0001805901', spot: '是', paperless: '否', wms: '是', failReason: '', dispatcher: '陈静', inspector: '李明', status: '已派单', remark: '加急件' },
@@ -806,11 +810,15 @@ export default function App() {
   const [compSupplierCode, setCompSupplierCode] = useState('');
   const [compSupplierAbbr, setCompSupplierAbbr] = useState('');
   const [compProgressFilter, setCompProgressFilter] = useState<CompProgressFilter>('全部');
+  const [compSupplierFilter, setCompSupplierFilter] = useState('全部');
   const [compList, setCompList] = useState(INITIAL_COMPREHENSIVE_QUERY_LIST);
+  /** 综合查询供方筛选选项与各供方任务条数：'全部' 在首位 */
+  const compSupplierOptions = ['全部', ...getComprehensiveSuppliers(INITIAL_COMPREHENSIVE_QUERY_LIST)];
 
-  /** 综合查询筛选：检验进度筛选与物料编码、物料名称组合生效 */
-  const filterComprehensiveList = (code: string, name: string, progress: CompProgressFilter) => {
-    const byProgress = filterComprehensiveListByProgress(INITIAL_COMPREHENSIVE_QUERY_LIST, progress);
+  /** 综合查询筛选：供方简称筛选与检验进度筛选、物料编码、物料名称组合生效 */
+  const filterComprehensiveList = (code: string, name: string, progress: CompProgressFilter, supplier: string) => {
+    const bySupplier = filterComprehensiveListBySupplier(INITIAL_COMPREHENSIVE_QUERY_LIST, supplier);
+    const byProgress = filterComprehensiveListByProgress(bySupplier, progress);
     let filtered = byProgress;
     if (code.trim()) {
       filtered = filtered.filter(item => item.code.includes(code.trim()));
@@ -822,13 +830,19 @@ export default function App() {
   };
 
   const handleSearchComp = () => {
-    filterComprehensiveList(compMaterialCode, compMaterialName, compProgressFilter);
+    filterComprehensiveList(compMaterialCode, compMaterialName, compProgressFilter, compSupplierFilter);
   };
 
   /** 进度按钮切换后立即重新筛选，不用再点查询 */
   const handleCompProgressChange = (progress: CompProgressFilter) => {
     setCompProgressFilter(progress);
-    filterComprehensiveList(compMaterialCode, compMaterialName, progress);
+    filterComprehensiveList(compMaterialCode, compMaterialName, progress, compSupplierFilter);
+  };
+
+  /** 供方下拉切换后立即重新筛选，不用再点查询 */
+  const handleCompSupplierChange = (supplier: string) => {
+    setCompSupplierFilter(supplier);
+    filterComprehensiveList(compMaterialCode, compMaterialName, compProgressFilter, supplier);
   };
 
   const handleResetComp = () => {
@@ -837,6 +851,7 @@ export default function App() {
     setCompSupplierCode('');
     setCompSupplierAbbr('');
     setCompProgressFilter('全部');
+    setCompSupplierFilter('全部');
     setCompList(INITIAL_COMPREHENSIVE_QUERY_LIST);
   };
 
@@ -7803,11 +7818,17 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="w-full pt-1 border-t border-slate-100">
+                <div className="w-full pt-1 border-t border-slate-100 flex flex-wrap items-center gap-x-4 gap-y-2">
                   <CompProgressFilterControl
                     value={compProgressFilter}
                     onChange={handleCompProgressChange}
                     counts={getComprehensiveProgressCounts(INITIAL_COMPREHENSIVE_QUERY_LIST)}
+                  />
+                  <CompSupplierFilterControl
+                    value={compSupplierFilter}
+                    options={compSupplierOptions}
+                    counts={getComprehensiveSupplierCounts(INITIAL_COMPREHENSIVE_QUERY_LIST)}
+                    onChange={handleCompSupplierChange}
                   />
                 </div>
               </div>
