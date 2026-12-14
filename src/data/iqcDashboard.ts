@@ -16,6 +16,7 @@ import type {
   DispatchStatusFilter,
   CompProgress,
   CompProgressFilter,
+  WmsFailReasonFilter,
 } from '../types';
 
 /** 首页待检物料清单 */
@@ -372,4 +373,29 @@ export function limitDashboardMaterials<T extends DashboardMaterialBase>(
 ): T[] {
   if (expanded) return items;
   return items.slice(0, DASHBOARD_LIST_VISIBLE_COUNT);
+}
+
+/**
+ * 按自动派单失败原因筛选 WMS 待单任务，'全部' 返回原列表。
+ * '有失败原因' 只留 failReason 非空的任务，'无失败原因' 只留 failReason 为空的任务。
+ */
+export function filterWmsListByFailReason<T extends { failReason: string }>(
+  items: T[],
+  filter: WmsFailReasonFilter,
+): T[] {
+  if (filter === '全部') return items;
+  if (filter === '有失败原因') return items.filter((item) => item.failReason !== '');
+  return items.filter((item) => item.failReason === '');
+}
+
+/** 汇总 WMS 待单任务有无失败原因的条数，'全部' 为总数，供筛选控件使用 */
+export function getWmsFailReasonCounts<T extends { failReason: string }>(
+  items: T[],
+): Record<WmsFailReasonFilter, number> {
+  const counts: Record<WmsFailReasonFilter, number> = { '全部': items.length, '有失败原因': 0, '无失败原因': 0 };
+  for (const item of items) {
+    if (item.failReason !== '') counts['有失败原因'] += 1;
+    else counts['无失败原因'] += 1;
+  }
+  return counts;
 }

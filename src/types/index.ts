@@ -75,3 +75,6 @@ export type CompProgress = '待抽样' | '检验中' | 'IQC主管审核' | '质�
 
 /** 综合查询检验进度筛选（含全部） */
 export type CompProgressFilter = '全部' | CompProgress;
+
+/** WMS待单自动派单失败原因筛选：全部 / 有失败原因 / 无失败原因（failReason 为空） */
+export type WmsFailReasonFilter = '全部' | '有失败原因' | '无失败原因';

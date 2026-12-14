@@ -59,7 +59,7 @@ import {
   Cell,
   ComposedChart
 } from 'recharts';
-import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter, QmAuditIqcConclusionFilter, DispatchStatusFilter, CompProgressFilter } from './types';
+import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter, QmAuditIqcConclusionFilter, DispatchStatusFilter, CompProgressFilter, WmsFailReasonFilter } from './types';
 import {
   PENDING_MATERIALS,
   INSPECTING_MATERIALS,
@@ -89,6 +89,8 @@ import {
   filterComprehensiveListBySupplier,
   getComprehensiveSuppliers,
   getComprehensiveSupplierCounts,
+  filterWmsListByFailReason,
+  getWmsFailReasonCounts,
   sortDashboardMaterials,
   limitDashboardMaterials,
 } from './data/iqcDashboard';
@@ -104,6 +106,7 @@ import QmAuditIqcConclusionFilterControl from './components/QmAuditIqcConclusion
 import DispatchStatusFilterControl from './components/DispatchStatusFilterControl';
 import CompProgressFilterControl from './components/CompProgressFilterControl';
 import CompSupplierFilterControl from './components/CompSupplierFilterControl';
+import WmsFailReasonFilterControl from './components/WmsFailReasonFilterControl';
 
 const INITIAL_DISPATCH_LIST = [
   { id: 1, code: '8020080001', name: '高灵敏度霍尔传感器', mlot: 'MLOT202610-1', lpn: 'LPN001', supplierCode: '100021', supplierAbbr: '群创光电', batch: '20261020', qty: 5000, orderNo: 'W01110015', goodsNo: '0001805901', spot: '是', paperless: '否', wms: '是', failReason: '', dispatcher: '陈静', inspector: '李明', status: '已派单', remark: '加急件' },
@@ -726,6 +729,7 @@ export default function App() {
   const [wmsMaterialCode, setWmsMaterialCode] = useState('');
   const [wmsSupplierCode, setWmsSupplierCode] = useState('');
   const [wmsGoodsNo, setWmsGoodsNo] = useState('');
+  const [wmsFailReasonFilter, setWmsFailReasonFilter] = useState<WmsFailReasonFilter>('全部');
   const [wmsList, setWmsList] = useState(INITIAL_WMS_PENDING_LIST);
 
   // My Inspection states
@@ -3276,24 +3280,36 @@ export default function App() {
     setDispatchList(INITIAL_DISPATCH_LIST);
   };
 
-  const handleSearchWms = () => {
-    let filtered = INITIAL_WMS_PENDING_LIST;
-    if (wmsMaterialCode) {
-      filtered = filtered.filter(item => item.code.includes(wmsMaterialCode));
+  /** WMS待单筛选：失败原因筛选与物料编码、供方代码、收货单号组合生效 */
+  const filterWmsList = (code: string, supplier: string, goods: string, failReason: WmsFailReasonFilter) => {
+    let filtered = filterWmsListByFailReason(INITIAL_WMS_PENDING_LIST, failReason);
+    if (code) {
+      filtered = filtered.filter(item => item.code.includes(code));
     }
-    if (wmsSupplierCode) {
-      filtered = filtered.filter(item => item.supplierCode.includes(wmsSupplierCode));
+    if (supplier) {
+      filtered = filtered.filter(item => item.supplierCode.includes(supplier));
     }
-    if (wmsGoodsNo) {
-      filtered = filtered.filter(item => item.goodsNo.includes(wmsGoodsNo));
+    if (goods) {
+      filtered = filtered.filter(item => item.goodsNo.includes(goods));
     }
     setWmsList(filtered);
+  };
+
+  const handleSearchWms = () => {
+    filterWmsList(wmsMaterialCode, wmsSupplierCode, wmsGoodsNo, wmsFailReasonFilter);
+  };
+
+  /** 失败原因按钮切换后立即重新筛选，不用再点查询 */
+  const handleWmsFailReasonChange = (failReason: WmsFailReasonFilter) => {
+    setWmsFailReasonFilter(failReason);
+    filterWmsList(wmsMaterialCode, wmsSupplierCode, wmsGoodsNo, failReason);
   };
 
   const handleResetWms = () => {
     setWmsMaterialCode('');
     setWmsSupplierCode('');
     setWmsGoodsNo('');
+    setWmsFailReasonFilter('全部');
     setWmsList(INITIAL_WMS_PENDING_LIST);
   };
 
@@ -5408,6 +5424,12 @@ export default function App() {
                     className="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs outline-none focus:border-indigo-500 w-44"
                   />
                 </div>
+
+                <WmsFailReasonFilterControl
+                  value={wmsFailReasonFilter}
+                  onChange={handleWmsFailReasonChange}
+                  counts={getWmsFailReasonCounts(INITIAL_WMS_PENDING_LIST)}
+                />
 
                 <div className="flex items-center space-x-2 ml-auto">
                   <button
