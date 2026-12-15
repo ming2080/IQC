@@ -399,3 +399,35 @@ export function getWmsFailReasonCounts<T extends { failReason: string }>(
   }
   return counts;
 }
+
+/**
+ * 按供方名称筛选 WMS 待单任务，'全部' 返回原列表。
+ * 供方名称取值为具体供方名称，与任务行的 supplierName 字段一致。
+ */
+export function filterWmsListBySupplier<T extends { supplierName: string }>(
+  items: T[],
+  supplier: string,
+): T[] {
+  if (supplier === '全部') return items;
+  return items.filter((item) => item.supplierName === supplier);
+}
+
+/** 汇总 WMS 待单任务的供方名称（按首次出现顺序去重），供筛选控件使用 */
+export function getWmsSuppliers<T extends { supplierName: string }>(items: T[]): string[] {
+  const suppliers: string[] = [];
+  for (const item of items) {
+    if (!suppliers.includes(item.supplierName)) suppliers.push(item.supplierName);
+  }
+  return suppliers;
+}
+
+/** 汇总 WMS 待单任务各供方名称的条数，'全部' 为总数，供筛选控件使用 */
+export function getWmsSupplierCounts<T extends { supplierName: string }>(
+  items: T[],
+): Record<string, number> {
+  const counts: Record<string, number> = { '全部': items.length };
+  for (const item of items) {
+    counts[item.supplierName] = (counts[item.supplierName] ?? 0) + 1;
+  }
+  return counts;
+}
