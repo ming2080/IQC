@@ -431,3 +431,35 @@ export function getWmsSupplierCounts<T extends { supplierName: string }>(
   }
   return counts;
 }
+
+/**
+ * 按检验员筛选零星物料派单任务，'全部' 返回原列表。
+ * 检验员取值为具体姓名，与任务行的 inspector 字段一致。
+ */
+export function filterDispatchListByInspector<T extends { inspector: string }>(
+  items: T[],
+  inspector: string,
+): T[] {
+  if (inspector === '全部') return items;
+  return items.filter((item) => item.inspector === inspector);
+}
+
+/** 汇总零星物料派单任务的检验员（按首次出现顺序去重），供筛选控件使用 */
+export function getDispatchInspectors<T extends { inspector: string }>(items: T[]): string[] {
+  const inspectors: string[] = [];
+  for (const item of items) {
+    if (!inspectors.includes(item.inspector)) inspectors.push(item.inspector);
+  }
+  return inspectors;
+}
+
+/** 汇总零星物料派单任务各检验员的条数，'全部' 为总数，供筛选控件使用 */
+export function getDispatchInspectorCounts<T extends { inspector: string }>(
+  items: T[],
+): Record<string, number> {
+  const counts: Record<string, number> = { '全部': items.length };
+  for (const item of items) {
+    counts[item.inspector] = (counts[item.inspector] ?? 0) + 1;
+  }
+  return counts;
+}

@@ -84,6 +84,9 @@ import {
   getQmAuditIqcConclusionCounts,
   filterDispatchListByStatus,
   getDispatchStatusCounts,
+  filterDispatchListByInspector,
+  getDispatchInspectors,
+  getDispatchInspectorCounts,
   filterComprehensiveListByProgress,
   getComprehensiveProgressCounts,
   filterComprehensiveListBySupplier,
@@ -107,6 +110,7 @@ import MyInspectionSupplierFilterControl from './components/MyInspectionSupplier
 import IqcAuditConclusionFilterControl from './components/IqcAuditConclusionFilterControl';
 import QmAuditIqcConclusionFilterControl from './components/QmAuditIqcConclusionFilterControl';
 import DispatchStatusFilterControl from './components/DispatchStatusFilterControl';
+import DispatchInspectorFilterControl from './components/DispatchInspectorFilterControl';
 import CompProgressFilterControl from './components/CompProgressFilterControl';
 import CompSupplierFilterControl from './components/CompSupplierFilterControl';
 import WmsFailReasonFilterControl from './components/WmsFailReasonFilterControl';
@@ -726,6 +730,7 @@ export default function App() {
   const [filterSupplierCode, setFilterSupplierCode] = useState('');
   const [filterGoodsNo, setFilterGoodsNo] = useState('');
   const [dispatchStatusFilter, setDispatchStatusFilter] = useState<DispatchStatusFilter>('全部');
+  const [dispatchInspectorFilter, setDispatchInspectorFilter] = useState('全部');
   const [dispatchList, setDispatchList] = useState(INITIAL_DISPATCH_LIST);
   const [showAddModal, setShowAddModal] = useState(false);
 
@@ -3255,10 +3260,11 @@ export default function App() {
     }, 1000);
   };
 
-  /** 零星物料派单筛选：派单状态筛选与物料编码、供方代码、收货单号组合生效 */
-  const filterDispatchList = (code: string, supplier: string, goods: string, status: DispatchStatusFilter) => {
+  /** 零星物料派单筛选：派单状态、检验员筛选与物料编码、供方代码、收货单号组合生效 */
+  const filterDispatchList = (code: string, supplier: string, goods: string, status: DispatchStatusFilter, inspector: string) => {
     const byStatus = filterDispatchListByStatus(INITIAL_DISPATCH_LIST, status);
-    const filtered = byStatus.filter(item => {
+    const byInspector = filterDispatchListByInspector(byStatus, inspector);
+    const filtered = byInspector.filter(item => {
       const matchCode = code ? item.code.includes(code) : true;
       const matchSupplier = supplier ? item.supplierCode.includes(supplier) : true;
       const matchGoods = goods ? item.goodsNo.includes(goods) : true;
@@ -3268,13 +3274,19 @@ export default function App() {
   };
 
   const handleSearchDispatch = () => {
-    filterDispatchList(filterMaterialCode, filterSupplierCode, filterGoodsNo, dispatchStatusFilter);
+    filterDispatchList(filterMaterialCode, filterSupplierCode, filterGoodsNo, dispatchStatusFilter, dispatchInspectorFilter);
   };
 
   /** 状态按钮切换后立即重新筛选，不用再点查询 */
   const handleDispatchStatusChange = (status: DispatchStatusFilter) => {
     setDispatchStatusFilter(status);
-    filterDispatchList(filterMaterialCode, filterSupplierCode, filterGoodsNo, status);
+    filterDispatchList(filterMaterialCode, filterSupplierCode, filterGoodsNo, status, dispatchInspectorFilter);
+  };
+
+  /** 检验员下拉切换后立即重新筛选，不用再点查询 */
+  const handleDispatchInspectorChange = (inspector: string) => {
+    setDispatchInspectorFilter(inspector);
+    filterDispatchList(filterMaterialCode, filterSupplierCode, filterGoodsNo, dispatchStatusFilter, inspector);
   };
 
   const handleResetDispatch = () => {
@@ -3282,6 +3294,7 @@ export default function App() {
     setFilterSupplierCode('');
     setFilterGoodsNo('');
     setDispatchStatusFilter('全部');
+    setDispatchInspectorFilter('全部');
     setDispatchList(INITIAL_DISPATCH_LIST);
   };
 
@@ -5272,11 +5285,17 @@ export default function App() {
                   />
                 </div>
 
-                <div className="w-full">
+                <div className="w-full flex flex-wrap items-center gap-4">
                   <DispatchStatusFilterControl
                     value={dispatchStatusFilter}
                     onChange={handleDispatchStatusChange}
                     counts={getDispatchStatusCounts(INITIAL_DISPATCH_LIST)}
+                  />
+                  <DispatchInspectorFilterControl
+                    value={dispatchInspectorFilter}
+                    options={['全部', ...getDispatchInspectors(INITIAL_DISPATCH_LIST)]}
+                    counts={getDispatchInspectorCounts(INITIAL_DISPATCH_LIST)}
+                    onChange={handleDispatchInspectorChange}
                   />
                 </div>
 
