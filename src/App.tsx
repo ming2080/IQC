@@ -80,6 +80,9 @@ import {
   getMyInspectionSuppliers,
   filterIqcAuditListByConclusion,
   getIqcAuditConclusionCounts,
+  filterIqcAuditListBySupplier,
+  getIqcAuditSuppliers,
+  getIqcAuditSupplierCounts,
   filterQmAuditListByIqcConclusion,
   getQmAuditIqcConclusionCounts,
   filterDispatchListByStatus,
@@ -108,6 +111,7 @@ import MyInspectionStatusFilterControl from './components/MyInspectionStatusFilt
 import MyInspectionUrgentFilterControl from './components/MyInspectionUrgentFilterControl';
 import MyInspectionSupplierFilterControl from './components/MyInspectionSupplierFilterControl';
 import IqcAuditConclusionFilterControl from './components/IqcAuditConclusionFilterControl';
+import IqcAuditSupplierFilterControl from './components/IqcAuditSupplierFilterControl';
 import QmAuditIqcConclusionFilterControl from './components/QmAuditIqcConclusionFilterControl';
 import DispatchStatusFilterControl from './components/DispatchStatusFilterControl';
 import DispatchInspectorFilterControl from './components/DispatchInspectorFilterControl';
@@ -761,30 +765,39 @@ export default function App() {
   const [iqcAuditOpen, setIqcAuditOpen] = useState(false);
   const [iqcMaterialCode, setIqcMaterialCode] = useState('');
   const [iqcConclusionFilter, setIqcConclusionFilter] = useState<IqcAuditConclusionFilter>('全部');
+  const [iqcSupplierFilter, setIqcSupplierFilter] = useState('全部');
   const [iqcAuditList, setIqcAuditList] = useState(INITIAL_IQC_AUDIT_LIST);
 
-  /** IQC主管审核筛选：结论筛选与物料编码组合生效 */
-  const filterIqcAuditList = (code: string, conclusion: IqcAuditConclusionFilter) => {
+  /** IQC主管审核筛选：结论、供方简称筛选与物料编码组合生效 */
+  const filterIqcAuditList = (code: string, conclusion: IqcAuditConclusionFilter, supplier: string) => {
     const byConclusion = filterIqcAuditListByConclusion(INITIAL_IQC_AUDIT_LIST, conclusion);
+    const bySupplier = filterIqcAuditListBySupplier(byConclusion, supplier);
     const filtered = code.trim()
-      ? byConclusion.filter(item => item.code.includes(code.trim()))
-      : byConclusion;
+      ? bySupplier.filter(item => item.code.includes(code.trim()))
+      : bySupplier;
     setIqcAuditList(filtered);
   };
 
   const handleSearchIqcAudit = () => {
-    filterIqcAuditList(iqcMaterialCode, iqcConclusionFilter);
+    filterIqcAuditList(iqcMaterialCode, iqcConclusionFilter, iqcSupplierFilter);
   };
 
   /** 结论按钮切换后立即重新筛选，不用再点查询 */
   const handleIqcConclusionChange = (conclusion: IqcAuditConclusionFilter) => {
     setIqcConclusionFilter(conclusion);
-    filterIqcAuditList(iqcMaterialCode, conclusion);
+    filterIqcAuditList(iqcMaterialCode, conclusion, iqcSupplierFilter);
+  };
+
+  /** 供方简称下拉切换后立即重新筛选，不用再点查询 */
+  const handleIqcSupplierChange = (supplier: string) => {
+    setIqcSupplierFilter(supplier);
+    filterIqcAuditList(iqcMaterialCode, iqcConclusionFilter, supplier);
   };
 
   const handleResetIqcAudit = () => {
     setIqcMaterialCode('');
     setIqcConclusionFilter('全部');
+    setIqcSupplierFilter('全部');
     setIqcAuditList(INITIAL_IQC_AUDIT_LIST);
   };
 
@@ -7526,6 +7539,13 @@ export default function App() {
                   value={iqcConclusionFilter}
                   onChange={handleIqcConclusionChange}
                   counts={getIqcAuditConclusionCounts(INITIAL_IQC_AUDIT_LIST)}
+                />
+
+                <IqcAuditSupplierFilterControl
+                  value={iqcSupplierFilter}
+                  options={['全部', ...getIqcAuditSuppliers(INITIAL_IQC_AUDIT_LIST)]}
+                  counts={getIqcAuditSupplierCounts(INITIAL_IQC_AUDIT_LIST)}
+                  onChange={handleIqcSupplierChange}
                 />
 
                 <div className="flex items-center space-x-2 ml-auto">

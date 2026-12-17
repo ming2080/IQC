@@ -463,3 +463,35 @@ export function getDispatchInspectorCounts<T extends { inspector: string }>(
   }
   return counts;
 }
+
+/**
+ * 按供方简称筛选 IQC主管审核任务，'全部' 返回原列表。
+ * 供方简称取值为具体供方简称，与任务行的 supplierAbbr 字段一致。
+ */
+export function filterIqcAuditListBySupplier<T extends { supplierAbbr: string }>(
+  items: T[],
+  supplier: string,
+): T[] {
+  if (supplier === '全部') return items;
+  return items.filter((item) => item.supplierAbbr === supplier);
+}
+
+/** 汇总 IQC主管审核任务的供方简称（按首次出现顺序去重），供筛选控件使用 */
+export function getIqcAuditSuppliers<T extends { supplierAbbr: string }>(items: T[]): string[] {
+  const suppliers: string[] = [];
+  for (const item of items) {
+    if (!suppliers.includes(item.supplierAbbr)) suppliers.push(item.supplierAbbr);
+  }
+  return suppliers;
+}
+
+/** 汇总 IQC主管审核任务各供方简称的条数，'全部' 为总数，供筛选控件使用 */
+export function getIqcAuditSupplierCounts<T extends { supplierAbbr: string }>(
+  items: T[],
+): Record<string, number> {
+  const counts: Record<string, number> = { '全部': items.length };
+  for (const item of items) {
+    counts[item.supplierAbbr] = (counts[item.supplierAbbr] ?? 0) + 1;
+  }
+  return counts;
+}
