@@ -17,6 +17,9 @@ import type {
   CompProgress,
   CompProgressFilter,
   WmsFailReasonFilter,
+  EquipmentStatus,
+  EquipmentStatusFilter,
+  EquipmentSummary,
 } from '../types';
 
 /** 首页待检物料清单 */
@@ -494,4 +497,38 @@ export function getIqcAuditSupplierCounts<T extends { supplierAbbr: string }>(
     counts[item.supplierAbbr] = (counts[item.supplierAbbr] ?? 0) + 1;
   }
   return counts;
+}
+
+/** 按状态筛选检验设备，'全部' 返回原列表，与编码/名称/型号查询结果组合生效 */
+export function filterEquipmentByStatus<T extends { status: string }>(
+  items: T[],
+  filter: EquipmentStatusFilter,
+): T[] {
+  if (filter === '全部') return items;
+  return items.filter((item) => item.status === filter);
+}
+
+/** 汇总检验设备各状态台数，'全部' 为总数，供状态筛选控件使用 */
+export function getEquipmentStatusCounts<T extends { status: string }>(
+  items: T[],
+): Record<EquipmentStatusFilter, number> {
+  const counts: Record<EquipmentStatusFilter, number> = { '全部': items.length, '在用': 0, '报废': 0 };
+  for (const item of items) {
+    if (item.status === '在用' || item.status === '报废') counts[item.status as EquipmentStatus] += 1;
+  }
+  return counts;
+}
+
+/** 汇总检验设备：总数、在用/报废台数及类别、使用单位去重数 */
+export function getEquipmentSummary<T extends { status: string; category: string; department: string }>(
+  items: T[],
+): EquipmentSummary {
+  const counts = getEquipmentStatusCounts(items);
+  return {
+    total: items.length,
+    inUse: counts['在用'],
+    scrapped: counts['报废'],
+    categoryCount: new Set(items.map((item) => item.category)).size,
+    departmentCount: new Set(items.map((item) => item.department)).size,
+  };
 }

@@ -59,7 +59,7 @@ import {
   Cell,
   ComposedChart
 } from 'recharts';
-import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter, QmAuditIqcConclusionFilter, DispatchStatusFilter, CompProgressFilter, WmsFailReasonFilter } from './types';
+import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter, QmAuditIqcConclusionFilter, DispatchStatusFilter, CompProgressFilter, WmsFailReasonFilter, EquipmentStatusFilter } from './types';
 import {
   PENDING_MATERIALS,
   INSPECTING_MATERIALS,
@@ -102,6 +102,9 @@ import {
   getWmsSupplierCounts,
   sortDashboardMaterials,
   limitDashboardMaterials,
+  filterEquipmentByStatus,
+  getEquipmentStatusCounts,
+  getEquipmentSummary,
 } from './data/iqcDashboard';
 import DashboardSearchBar from './components/DashboardSearchBar';
 import DashboardSortControl from './components/DashboardSortControl';
@@ -119,6 +122,8 @@ import CompProgressFilterControl from './components/CompProgressFilterControl';
 import CompSupplierFilterControl from './components/CompSupplierFilterControl';
 import WmsFailReasonFilterControl from './components/WmsFailReasonFilterControl';
 import WmsSupplierFilterControl from './components/WmsSupplierFilterControl';
+import EquipmentStatusFilterControl from './components/EquipmentStatusFilterControl';
+import EquipmentSummaryBar from './components/EquipmentSummaryBar';
 
 const INITIAL_DISPATCH_LIST = [
   { id: 1, code: '8020080001', name: '高灵敏度霍尔传感器', mlot: 'MLOT202610-1', lpn: 'LPN001', supplierCode: '100021', supplierAbbr: '群创光电', batch: '20261020', qty: 5000, orderNo: 'W01110015', goodsNo: '0001805901', spot: '是', paperless: '否', wms: '是', failReason: '', dispatcher: '陈静', inspector: '李明', status: '已派单', remark: '加急件' },
@@ -2054,12 +2059,16 @@ export default function App() {
   const [eqNameFilter, setEqNameFilter] = useState('');
   const [eqModelFilter, setEqModelFilter] = useState('');
   const [equipmentList, setEquipmentList] = useState(INITIAL_EQUIPMENT_LIST);
+  const [eqStatusFilter, setEqStatusFilter] = useState<EquipmentStatusFilter>('全部');
   const [eqCurrentPage, setEqCurrentPage] = useState(1);
   const [eqJumpPage, setEqJumpPage] = useState('1');
   const eqPageSize = 10; // Strictly 10 per page as requested
-  const totalEqCount = equipmentList.length;
+  const eqStatusCounts = getEquipmentStatusCounts(equipmentList);
+  const eqSummary = getEquipmentSummary(equipmentList);
+  const filteredEqList = filterEquipmentByStatus(equipmentList, eqStatusFilter);
+  const totalEqCount = filteredEqList.length;
   const totalEqPages = Math.max(1, Math.ceil(totalEqCount / eqPageSize));
-  const currentEqList = equipmentList.slice((eqCurrentPage - 1) * eqPageSize, eqCurrentPage * eqPageSize);
+  const currentEqList = filteredEqList.slice((eqCurrentPage - 1) * eqPageSize, eqCurrentPage * eqPageSize);
 
   const [showAddEqModal, setShowAddEqModal] = useState(false);
   const [showEditEqModal, setShowEditEqModal] = useState(false);
@@ -2101,6 +2110,7 @@ export default function App() {
     setEqCodeFilter('');
     setEqNameFilter('');
     setEqModelFilter('');
+    setEqStatusFilter('全部');
     setEquipmentList(INITIAL_EQUIPMENT_LIST);
     setEqCurrentPage(1);
     setEqJumpPage('1');
@@ -9529,6 +9539,11 @@ export default function App() {
                         className="w-44 px-3 py-1.5 border border-slate-300 rounded focus:border-blue-500 outline-none text-xs bg-white"
                       />
                     </div>
+                    <EquipmentStatusFilterControl
+                      value={eqStatusFilter}
+                      counts={eqStatusCounts}
+                      onChange={(value) => { setEqStatusFilter(value); setEqCurrentPage(1); setEqJumpPage('1'); }}
+                    />
                   </div>
 
                   <div className="flex items-center space-x-2">
@@ -9548,6 +9563,8 @@ export default function App() {
                     </button>
                   </div>
                 </div>
+
+                <EquipmentSummaryBar summary={eqSummary} />
 
                 {/* Action Buttons Toolbar: + 新增, 导入, 导出 */}
                 <div className="flex items-center space-x-2.5 pt-1">

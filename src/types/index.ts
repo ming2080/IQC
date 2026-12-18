@@ -78,3 +78,18 @@ export type CompProgressFilter = '全部' | CompProgress;
 
 /** WMS待单自动派单失败原因筛选：全部 / 有失败原因 / 无失败原因（failReason 为空） */
 export type WmsFailReasonFilter = '全部' | '有失败原因' | '无失败原因';
+
+/** 检验设备状态 */
+export type EquipmentStatus = '在用' | '报废';
+
+/** 检验设备状态筛选（含全部） */
+export type EquipmentStatusFilter = '全部' | EquipmentStatus;
+
+/** 检验设备汇总：由当前设备列表推导，筛选/增删后自动联动 */
+export interface EquipmentSummary {
+  total: number;
+  inUse: number;
+  scrapped: number;
+  categoryCount: number;
+  departmentCount: number;
+}
