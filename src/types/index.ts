@@ -93,3 +93,19 @@ export interface EquipmentSummary {
   categoryCount: number;
   departmentCount: number;
 }
+
+/** 检验员及时性汇总：由当前查询结果推导，姓名/时间查询与重置后自动联动 */
+export interface InspectorTimelinessSummary {
+  inspectorCount: number;
+  totalBatches: number;
+  completedBatches: number;
+  /** 整体完成率 = 完成批数 / 检验总批数，一位小数百分比，无数据时为 '—' */
+  completionRate: string;
+  timelyBatches: number;
+  /** 整体按时率 = 按时完成批数 / 完成批数，一位小数百分比，无数据时为 '—' */
+  timelyRate: string;
+  passed: number;
+  concession: number;
+  rejected: number;
+  review: number;
+}

@@ -20,6 +20,7 @@ import type {
   EquipmentStatus,
   EquipmentStatusFilter,
   EquipmentSummary,
+  InspectorTimelinessSummary,
 } from '../types';
 
 /** 首页待检物料清单 */
@@ -530,5 +531,41 @@ export function getEquipmentSummary<T extends { status: string; category: string
     scrapped: counts['报废'],
     categoryCount: new Set(items.map((item) => item.category)).size,
     departmentCount: new Set(items.map((item) => item.department)).size,
+  };
+}
+
+/**
+ * 汇总检验员及时性：批数与结论数直接累加，完成率/按时率按与单行相同的口径推导
+ * （完成率 = 完成批数 / 检验总批数，按时率 = 按时完成批数 / 完成批数），
+ * 分母为 0 时显示 '—'，避免出现 NaN%。
+ */
+export function getInspectorTimelinessSummary<
+  T extends {
+    totalBatches: number;
+    completedBatches: number;
+    timelyBatches: number;
+    passed: number;
+    concession: number;
+    rejected: number;
+    review: number;
+  },
+>(items: T[]): InspectorTimelinessSummary {
+  const sum = (pick: (item: T) => number) => items.reduce((acc, item) => acc + pick(item), 0);
+  const totalBatches = sum((item) => item.totalBatches);
+  const completedBatches = sum((item) => item.completedBatches);
+  const timelyBatches = sum((item) => item.timelyBatches);
+  const rate = (numerator: number, denominator: number) =>
+    denominator > 0 ? `${((numerator / denominator) * 100).toFixed(1)}%` : '—';
+  return {
+    inspectorCount: items.length,
+    totalBatches,
+    completedBatches,
+    completionRate: rate(completedBatches, totalBatches),
+    timelyBatches,
+    timelyRate: rate(timelyBatches, completedBatches),
+    passed: sum((item) => item.passed),
+    concession: sum((item) => item.concession),
+    rejected: sum((item) => item.rejected),
+    review: sum((item) => item.review),
   };
 }

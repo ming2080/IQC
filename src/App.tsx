@@ -105,6 +105,7 @@ import {
   filterEquipmentByStatus,
   getEquipmentStatusCounts,
   getEquipmentSummary,
+  getInspectorTimelinessSummary,
 } from './data/iqcDashboard';
 import DashboardSearchBar from './components/DashboardSearchBar';
 import DashboardSortControl from './components/DashboardSortControl';
@@ -124,6 +125,7 @@ import WmsFailReasonFilterControl from './components/WmsFailReasonFilterControl'
 import WmsSupplierFilterControl from './components/WmsSupplierFilterControl';
 import EquipmentStatusFilterControl from './components/EquipmentStatusFilterControl';
 import EquipmentSummaryBar from './components/EquipmentSummaryBar';
+import InspectorTimelinessSummaryBar from './components/InspectorTimelinessSummaryBar';
 
 const INITIAL_DISPATCH_LIST = [
   { id: 1, code: '8020080001', name: '高灵敏度霍尔传感器', mlot: 'MLOT202610-1', lpn: 'LPN001', supplierCode: '100021', supplierAbbr: '群创光电', batch: '20261020', qty: 5000, orderNo: 'W01110015', goodsNo: '0001805901', spot: '是', paperless: '否', wms: '是', failReason: '', dispatcher: '陈静', inspector: '李明', status: '已派单', remark: '加急件' },
@@ -2345,6 +2347,8 @@ export default function App() {
   const totalItCount = inspectorTimelinessList.length;
   const totalItPages = Math.max(1, Math.ceil(totalItCount / itPageSize));
   const currentItList = inspectorTimelinessList.slice((itCurrentPage - 1) * itPageSize, itCurrentPage * itPageSize);
+  /** 汇总随当前查询结果联动：姓名/时间查询与重置后自动重算，不按分页截取 */
+  const itSummary = getInspectorTimelinessSummary(inspectorTimelinessList);
   const [itExportNotification, setItExportNotification] = useState<string | null>(null);
 
   const handleSearchItReport = () => {
@@ -10616,6 +10620,9 @@ export default function App() {
                   </div>
                 </div>
               </div>
+
+              {/* 汇总条：由当前查询结果推导，查询/重置后自动联动 */}
+              <InspectorTimelinessSummaryBar summary={itSummary} />
 
               {/* Action Toolbar */}
               <div className="flex items-center justify-start">
