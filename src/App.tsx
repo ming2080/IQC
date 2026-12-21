@@ -126,6 +126,18 @@ import WmsSupplierFilterControl from './components/WmsSupplierFilterControl';
 import EquipmentStatusFilterControl from './components/EquipmentStatusFilterControl';
 import EquipmentSummaryBar from './components/EquipmentSummaryBar';
 import InspectorTimelinessSummaryBar from './components/InspectorTimelinessSummaryBar';
+import DataDictionaryMaintainerFilterControl from './components/DataDictionaryMaintainerFilterControl';
+import DataDictionarySummaryBar from './components/DataDictionarySummaryBar';
+import DataDictionaryValueCountBadge from './components/DataDictionaryValueCountBadge';
+import {
+  INITIAL_DATA_DICTIONARY_LIST,
+  getDataDictionaryValueCount,
+  searchDataDictionary,
+  getDataDictionaryMaintainers,
+  filterDataDictionaryByMaintainer,
+  getDataDictionaryMaintainerCounts,
+  getDataDictionarySummary,
+} from './data/dataDictionary';
 
 const INITIAL_DISPATCH_LIST = [
   { id: 1, code: '8020080001', name: '高灵敏度霍尔传感器', mlot: 'MLOT202610-1', lpn: 'LPN001', supplierCode: '100021', supplierAbbr: '群创光电', batch: '20261020', qty: 5000, orderNo: 'W01110015', goodsNo: '0001805901', spot: '是', paperless: '否', wms: '是', failReason: '', dispatcher: '陈静', inspector: '李明', status: '已派单', remark: '加急件' },
@@ -324,34 +336,6 @@ const INITIAL_SAMPLING_PLAN_LIST = [
   { id: 28, samplingScheme: 'II', testPlan: '正常检验', aql: '4.0', qtyMax: 500, qtyMin: 151, sampleQty: 50, strictSampleQty: 80, updateTime: '2026-10-14 15:40:10', maintainer: '徐婷' },
   { id: 29, samplingScheme: 'III', testPlan: '加严检验', aql: '1.0', qtyMax: 1200, qtyMin: 501, sampleQty: 125, strictSampleQty: 200, updateTime: '2026-10-14 13:15:00', maintainer: '周浩' },
   { id: 30, samplingScheme: 'I', testPlan: 'S-4', aql: '0', qtyMax: 35000, qtyMin: 10001, sampleQty: 32, strictSampleQty: 50, updateTime: '2026-10-14 09:50:20', maintainer: '王强' },
-].sort((a, b) => b.updateTime.localeCompare(a.updateTime));
-
-const INITIAL_DATA_DICTIONARY_LIST = [
-  { id: 1, dictName: '抽样方案', dictCode: 'samplePlan', dictValue: 'I / II / III / IV / V / VI', updateTime: '2026-10-20 18:35:10', maintainer: '枫叶' },
-  { id: 2, dictName: '科室', dictCode: 'group', dictValue: '外检组/外管组/理化组/计量室/可靠性试验室', updateTime: '2026-10-20 17:40:22', maintainer: '枫叶' },
-  { id: 3, dictName: '封存类型', dictCode: 'suspendType', dictValue: '封存物料/整改物料/暂停供货/质量预警', updateTime: '2026-10-20 16:55:00', maintainer: '枫叶' },
-  { id: 4, dictName: '物料类别', dictCode: 'materialCategory', dictValue: '常规检验物料/常规免检物料/化工检验物料/高精密核心器件', updateTime: '2026-10-20 15:20:18', maintainer: '枫叶' },
-  { id: 5, dictName: '检验方式', dictCode: 'inspectionMethod', dictValue: '手动输入/手动计量/卡尺输入/仪器检测/视觉AI在线质检', updateTime: '2026-10-20 14:15:30', maintainer: '陈静' },
-  { id: 6, dictName: '检验方案', dictCode: 'testPlan', dictValue: 'S-1/S-2/S-3/S-4/正常检验/加严检验/放宽检验', updateTime: '2026-10-20 11:30:45', maintainer: '李明' },
-  { id: 7, dictName: '检验项目类别', dictCode: 'itemCategory', dictValue: '常规/化工/关键/主要/次要/型式试验', updateTime: '2026-10-20 10:05:12', maintainer: '周浩' },
-  { id: 8, dictName: 'AQL标准值', dictCode: 'aqlStandard', dictValue: '0/0.065/0.10/0.15/0.25/0.40/0.65/1.0/1.5/2.5/4.0/6.5', updateTime: '2026-10-19 18:40:25', maintainer: '王强' },
-  { id: 9, dictName: '缺陷等级', dictCode: 'defectLevel', dictValue: '致命缺陷(CR)/严重缺陷(MA)/轻微缺陷(MI)', updateTime: '2026-10-19 16:15:00', maintainer: '赵磊' },
-  { id: 10, dictName: '判定结论', dictCode: 'inspectionResult', dictValue: '合格/不合格/特采让步/挑选使用/返修/退货', updateTime: '2026-10-19 14:30:10', maintainer: '刘洋' },
-  { id: 11, dictName: '物料组类别', dictCode: 'materialGroupType', dictValue: '芯片IC/阻容感/二三极管/连接器/PCB光板/塑胶五金/线束组件', updateTime: '2026-10-19 11:10:00', maintainer: '张伟' },
-  { id: 12, dictName: '异常处置方式', dictCode: 'dispositionType', dictValue: '隔离封存/退回供应商/全检挑选/现场返工/报废销毁/降级降价', updateTime: '2026-10-18 17:25:40', maintainer: '郭敏' },
-  { id: 13, dictName: '计量单位', dictCode: 'unitCode', dictValue: '件/个/批/箱/卷/米/千克/PCS/SET', updateTime: '2026-10-18 15:10:15', maintainer: '孙涛' },
-  { id: 14, dictName: '审核状态', dictCode: 'auditStatus', dictValue: '待质检员审核/待IQC主管审核/待质量主管审核/审核通过/驳回重检', updateTime: '2026-10-18 13:45:00', maintainer: '林芳' },
-  { id: 15, dictName: '加严判定标识', dictCode: 'strictFlag', dictValue: '是/否/转常规/转放宽', updateTime: '2026-10-18 10:20:30', maintainer: '徐婷' },
-  { id: 16, dictName: '检验类型', dictCode: 'inspectionType', dictValue: '到货全检/抽样检验/首件检验/型式试验/出厂复验', updateTime: '2026-10-17 16:50:00', maintainer: '枫叶' },
-  { id: 17, dictName: '异常等级', dictCode: 'abnormalLevel', dictValue: '一般质量异常/严重质量隐患/重大质量停线事故', updateTime: '2026-10-17 14:15:20', maintainer: '陈静' },
-  { id: 18, dictName: '纸质标识', dictCode: 'paperlessTag', dictValue: '电子化单据/纸质伴随单/混合流转', updateTime: '2026-10-17 11:00:10', maintainer: '李明' },
-  { id: 19, dictName: '派单模式', dictCode: 'dispatchMode', dictValue: '自动派单/人工指定/抢单分配/应急派单', updateTime: '2026-10-16 16:30:45', maintainer: '周浩' },
-  { id: 20, dictName: '抽样体系标准', dictCode: 'samplingStandard', dictValue: 'GB/T 2828.1-2012/ISO 2859-1/MIL-STD-105E/ANSI ASQ Z1.4', updateTime: '2026-10-16 14:10:00', maintainer: '王强' },
-  { id: 21, dictName: '设备计量状态', dictCode: 'gaugeStatus', dictValue: '合格在用/待校准/停用封存/报废/送外检', updateTime: '2026-10-16 10:05:30', maintainer: '赵磊' },
-  { id: 22, dictName: '供应商等级', dictCode: 'supplierLevel', dictValue: '战略核心(A)/合格优质(B)/整改观察(C)/黑名单淘汰(D)', updateTime: '2026-10-15 16:40:00', maintainer: '刘洋' },
-  { id: 23, dictName: '复核结论', dictCode: 'recheckResult', dictValue: '维持原判/改判合格/改判特采/安排加严复验', updateTime: '2026-10-15 14:20:15', maintainer: '张伟' },
-  { id: 24, dictName: '物料状态', dictCode: 'materialStatus', dictValue: '正常采购/冻结禁用/生命周期EOL/试产备料', updateTime: '2026-10-15 10:50:00', maintainer: '郭敏' },
-  { id: 25, dictName: '质量归因类别', dictCode: 'causeCategory', dictValue: '供方制程不良/运输包装破损/来料混料/尺寸超差/电气性能不达标', updateTime: '2026-10-14 17:15:30', maintainer: '孙涛' },
 ].sort((a, b) => b.updateTime.localeCompare(a.updateTime));
 
 const INITIAL_EQUIPMENT_LIST = [
@@ -1870,13 +1854,18 @@ export default function App() {
   // Data Dictionary (基础管理 -> 数据字典) states & handlers matching screenshot image_02518582.png
   const [dictNameFilter, setDictNameFilter] = useState('');
   const [dictCodeFilter, setDictCodeFilter] = useState('');
+  const [dictMaintainerFilter, setDictMaintainerFilter] = useState('全部');
   const [dataDictionaryList, setDataDictionaryList] = useState(INITIAL_DATA_DICTIONARY_LIST);
   const [ddCurrentPage, setDdCurrentPage] = useState(1);
   const [ddJumpPage, setDdJumpPage] = useState('1');
   const ddPageSize = 10;
-  const totalDdCount = dataDictionaryList.length;
+  const ddMaintainers = getDataDictionaryMaintainers(dataDictionaryList);
+  const ddMaintainerCounts = getDataDictionaryMaintainerCounts(dataDictionaryList);
+  const filteredDdList = filterDataDictionaryByMaintainer(dataDictionaryList, dictMaintainerFilter);
+  const ddSummary = getDataDictionarySummary(filteredDdList);
+  const totalDdCount = filteredDdList.length;
   const totalDdPages = Math.max(1, Math.ceil(totalDdCount / ddPageSize));
-  const currentDdList = dataDictionaryList.slice((ddCurrentPage - 1) * ddPageSize, ddCurrentPage * ddPageSize);
+  const currentDdList = filteredDdList.slice((ddCurrentPage - 1) * ddPageSize, ddCurrentPage * ddPageSize);
 
   const [showAddDdModal, setShowAddDdModal] = useState(false);
   const [showEditDdModal, setShowEditDdModal] = useState(false);
@@ -1927,14 +1916,7 @@ export default function App() {
   };
 
   const handleSearchDd = () => {
-    let filtered = INITIAL_DATA_DICTIONARY_LIST;
-    if (dictNameFilter.trim()) {
-      filtered = filtered.filter(i => i.dictName.includes(dictNameFilter.trim()));
-    }
-    if (dictCodeFilter.trim()) {
-      filtered = filtered.filter(i => i.dictCode.toLowerCase().includes(dictCodeFilter.trim().toLowerCase()));
-    }
-    setDataDictionaryList(filtered);
+    setDataDictionaryList(searchDataDictionary(INITIAL_DATA_DICTIONARY_LIST, dictNameFilter, dictCodeFilter));
     setDdCurrentPage(1);
     setDdJumpPage('1');
   };
@@ -1942,6 +1924,7 @@ export default function App() {
   const handleResetDd = () => {
     setDictNameFilter('');
     setDictCodeFilter('');
+    setDictMaintainerFilter('全部');
     setDataDictionaryList(INITIAL_DATA_DICTIONARY_LIST);
     setDdCurrentPage(1);
     setDdJumpPage('1');
@@ -9331,6 +9314,16 @@ export default function App() {
                       className="w-44 px-3 py-1.5 border border-slate-300 rounded focus:border-blue-500 outline-none text-xs bg-white font-mono"
                     />
                   </div>
+                  <DataDictionaryMaintainerFilterControl
+                    value={dictMaintainerFilter}
+                    maintainers={ddMaintainers}
+                    counts={ddMaintainerCounts}
+                    onChange={(value) => {
+                      setDictMaintainerFilter(value);
+                      setDdCurrentPage(1);
+                      setDdJumpPage('1');
+                    }}
+                  />
                   <div className="flex items-center space-x-2">
                     <button
                       onClick={handleSearchDd}
@@ -9348,6 +9341,8 @@ export default function App() {
                     </button>
                   </div>
                 </div>
+
+                <DataDictionarySummaryBar summary={ddSummary} />
 
                 <div className="pt-1">
                   <button
@@ -9370,6 +9365,7 @@ export default function App() {
                         <th className="p-2.5 text-center border-r border-slate-200 min-w-[120px]">字典名称</th>
                         <th className="p-2.5 text-center border-r border-slate-200 font-mono min-w-[130px]">字典code</th>
                         <th className="p-2.5 text-center border-r border-slate-200 min-w-[280px]">字典值</th>
+                        <th className="p-2.5 text-center border-r border-slate-200 w-24">字典值个数</th>
                         <th className="p-2.5 text-center border-r border-slate-200 font-mono text-indigo-600 font-medium min-w-[150px]">更新时间</th>
                         <th className="p-2.5 text-center border-r border-slate-200 w-24">维护人</th>
                         <th className="p-2.5 text-center w-28">操作</th>
@@ -9389,6 +9385,9 @@ export default function App() {
                           </td>
                           <td className="p-2.5 text-center border-r border-slate-200 text-slate-700 max-w-md truncate" title={item.dictValue}>
                             {item.dictValue}
+                          </td>
+                          <td className="p-2.5 text-center border-r border-slate-200">
+                            <DataDictionaryValueCountBadge count={getDataDictionaryValueCount(item)} />
                           </td>
                           <td className="p-2.5 text-center font-mono border-r border-slate-200 text-indigo-600 font-medium">
                             {item.updateTime}
@@ -9418,6 +9417,7 @@ export default function App() {
                           <td className="p-2.5 text-center border-r border-slate-200 text-slate-400 font-mono">
                             {(ddCurrentPage - 1) * ddPageSize + currentDdList.length + i + 1}
                           </td>
+                          <td className="border-r border-slate-200"></td>
                           <td className="border-r border-slate-200"></td>
                           <td className="border-r border-slate-200"></td>
                           <td className="border-r border-slate-200"></td>

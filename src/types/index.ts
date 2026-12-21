@@ -109,3 +109,26 @@ export interface InspectorTimelinessSummary {
   rejected: number;
   review: number;
 }
+
+/** 数据字典行（基础管理 -> 数据字典） */
+export interface DataDictionaryItem {
+  id: number;
+  dictName: string;
+  dictCode: string;
+  /** 字典值，多个值以 '/' 分隔 */
+  dictValue: string;
+  updateTime: string;
+  maintainer: string;
+}
+
+/** 数据字典汇总：由当前查询/筛选结果推导，查询、维护人筛选与增删后自动联动 */
+export interface DataDictionarySummary {
+  total: number;
+  maintainerCount: number;
+  /** 各字典的字典值个数之和 */
+  totalValueCount: number;
+  /** 单个字典最多的字典值个数，无数据时为 0 */
+  maxValueCount: number;
+  /** 最近一次更新时间，无数据时为 '—' */
+  latestUpdateTime: string;
+}
