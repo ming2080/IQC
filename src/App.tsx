@@ -59,7 +59,7 @@ import {
   Cell,
   ComposedChart
 } from 'recharts';
-import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter, QmAuditIqcConclusionFilter, DispatchStatusFilter, CompProgressFilter, WmsFailReasonFilter, EquipmentStatusFilter } from './types';
+import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter, QmAuditIqcConclusionFilter, DispatchStatusFilter, CompProgressFilter, WmsFailReasonFilter, EquipmentStatusFilter, FeedbackStatusFilter } from './types';
 import {
   PENDING_MATERIALS,
   INSPECTING_MATERIALS,
@@ -138,6 +138,14 @@ import {
   getDataDictionaryMaintainerCounts,
   getDataDictionarySummary,
 } from './data/dataDictionary';
+import FeedbackStatusFilterControl from './components/FeedbackStatusFilterControl';
+import FeedbackSummaryBar from './components/FeedbackSummaryBar';
+import {
+  INITIAL_FEEDBACK_LIST,
+  filterFeedbackByStatus,
+  getFeedbackStatusCounts,
+  getFeedbackSummary,
+} from './data/feedback';
 
 const INITIAL_DISPATCH_LIST = [
   { id: 1, code: '8020080001', name: '高灵敏度霍尔传感器', mlot: 'MLOT202610-1', lpn: 'LPN001', supplierCode: '100021', supplierAbbr: '群创光电', batch: '20261020', qty: 5000, orderNo: 'W01110015', goodsNo: '0001805901', spot: '是', paperless: '否', wms: '是', failReason: '', dispatcher: '陈静', inspector: '李明', status: '已派单', remark: '加急件' },
@@ -563,45 +571,6 @@ const INITIAL_ROLE_MANAGEMENT_LIST = Array.from({ length: 25 }, (_, i) => {
   };
 });
 
-const INITIAL_FEEDBACK_LIST = Array.from({ length: 25 }, (_, i) => {
-  const id = i + 1;
-  const types = ['功能建议', '界面优化', '缺陷报错', '性能体验', '其它'];
-  const titles = [
-    '建议增加移动端扫码验货便捷通道', '优化IQC质检表单自动填充字段', '物料组筛选下拉菜单反应偶发延迟',
-    '质检看板增加导出Excel报表快捷按钮', '批量启用派单时提示信息不够明显', '检验员及时性统计报表增加月度环比',
-    '邮件组管理页面支持一键测试发送', '设备管理页面的校准提醒颜色加深', '用户管理角色权限分配支持多选折叠',
-    '自动派单设置增加规则生效时间段配置'
-  ];
-  const contents = [
-    '在车间现场使用平板或手机时，希望能够直接调用摄像头扫码进行物料录入与派单确认，减少手工输入错误。',
-    '希望在录入检验批次时，系统能够根据物料编码自动带出默认的标准检验项目和抽样方案，提高录入效率。',
-    '在数据量较大时，物料组下拉选择框偶有轻微卡顿，建议进行前端虚拟滚动或列表缓存优化。',
-    '目前的图表分析功能很实用，如果能支持一键导出为Excel或PDF格式的完整质量周报/月报就更完美了。',
-    '批量启用/关闭操作执行后，弹出的提示不够醒目，建议增加Toast浮动提示条。',
-    '希望能为各检验小组或个人增加月度、季度质量合格率及工作效率的环比趋势图表。'
-  ];
-  const statuses = ['已处理', '处理中', '待处理'];
-  const operators = ['张伟', '李娜', '王强', '刘洋', '陈静', '张敏', '李伟', '王芳', '刘军', '陈涛'];
-  
-  const type = types[i % types.length];
-  const title = titles[i % titles.length];
-  const content = contents[i % contents.length];
-  const status = statuses[i % statuses.length];
-  const operator = operators[i % operators.length];
-  const dateObj = new Date(Date.now() - i * 3600 * 1000 * 3);
-  const updateTime = dateObj.toISOString().replace('T', ' ').substring(0, 16);
-
-  return {
-    id,
-    type,
-    title,
-    content,
-    operator,
-    contact: `1380013${String(1000 + i).slice(-4)}`,
-    status,
-    updateTime
-  };
-});
 
 
 const INITIAL_SUPPLIER_REPORT_DATA = [
@@ -2762,6 +2731,7 @@ export default function App() {
   const [helpCenterOpen, setHelpCenterOpen] = useState(false);
   const [feedbackList, setFeedbackList] = useState(INITIAL_FEEDBACK_LIST);
   const [feedbackTypeFilter, setFeedbackTypeFilter] = useState('');
+  const [feedbackStatusFilter, setFeedbackStatusFilter] = useState<FeedbackStatusFilter>('全部');
   const [feedbackKeyword, setFeedbackKeyword] = useState('');
   const [feedbackCurrentPage, setFeedbackCurrentPage] = useState(1);
   const [feedbackJumpPage, setFeedbackJumpPage] = useState('1');
@@ -2773,11 +2743,14 @@ export default function App() {
   const [newFeedbackContent, setNewFeedbackContent] = useState('');
   const [newFeedbackContact, setNewFeedbackContact] = useState('');
 
-  const filteredFeedbackList = feedbackList.filter(item => {
+  const filteredFeedbackList = filterFeedbackByStatus(feedbackList, feedbackStatusFilter).filter(item => {
     if (feedbackTypeFilter && item.type !== feedbackTypeFilter) return false;
     if (feedbackKeyword.trim() && !item.title.includes(feedbackKeyword.trim()) && !item.content.includes(feedbackKeyword.trim())) return false;
     return true;
   });
+  /** 状态选项条数按全量反馈统计，汇总随分类/状态/关键字筛选结果联动 */
+  const feedbackStatusCounts = getFeedbackStatusCounts(feedbackList);
+  const feedbackSummary = getFeedbackSummary(filteredFeedbackList);
 
   const totalFeedbackCount = filteredFeedbackList.length;
   const totalFeedbackPages = Math.max(1, Math.ceil(totalFeedbackCount / feedbackPageSize));
@@ -2789,8 +2762,10 @@ export default function App() {
 
   const handleResetFeedback = () => {
     setFeedbackTypeFilter('');
+    setFeedbackStatusFilter('全部');
     setFeedbackKeyword('');
     setFeedbackCurrentPage(1);
+    setFeedbackJumpPage('1');
   };
 
   const handleOpenAddFeedback = () => {
@@ -2814,7 +2789,7 @@ export default function App() {
       content: newFeedbackContent,
       operator: '张伟',
       contact: newFeedbackContact || '13800138888',
-      status: '待处理',
+      status: '待处理' as const,
       updateTime: new Date().toISOString().replace('T', ' ').substring(0, 16)
     };
     setFeedbackList([item, ...feedbackList]);
@@ -11394,6 +11369,15 @@ export default function App() {
                       <option value="其它">其它</option>
                     </select>
                   </div>
+                  <FeedbackStatusFilterControl
+                    value={feedbackStatusFilter}
+                    counts={feedbackStatusCounts}
+                    onChange={(value) => {
+                      setFeedbackStatusFilter(value);
+                      setFeedbackCurrentPage(1);
+                      setFeedbackJumpPage('1');
+                    }}
+                  />
                   <div className="flex items-center space-x-2">
                     <span>关键字:</span>
                     <input
@@ -11424,6 +11408,7 @@ export default function App() {
                   </div>
                 </div>
 
+                <FeedbackSummaryBar summary={feedbackSummary} />
                 <div className="pt-1">
                   <button
                     type="button"

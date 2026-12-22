@@ -132,3 +132,35 @@ export interface DataDictionarySummary {
   /** 最近一次更新时间，无数据时为 '—' */
   latestUpdateTime: string;
 }
+
+/** 意见反馈处理状态 */
+export type FeedbackStatus = '待处理' | '处理中' | '已处理';
+
+/** 意见反馈处理状态筛选（含全部） */
+export type FeedbackStatusFilter = '全部' | FeedbackStatus;
+
+/** 意见反馈行（帮助中心 -> 意见反馈） */
+export interface FeedbackItem {
+  id: number;
+  type: string;
+  title: string;
+  content: string;
+  operator: string;
+  contact: string;
+  status: FeedbackStatus;
+  updateTime: string;
+}
+
+/** 意见反馈汇总：由当前分类/状态/关键字筛选结果推导，筛选与新增后自动联动 */
+export interface FeedbackSummary {
+  total: number;
+  pending: number;
+  processing: number;
+  handled: number;
+  /** 反馈分类数（去重） */
+  typeCount: number;
+  /** 提交人数（去重） */
+  operatorCount: number;
+  /** 已处理占比 = 已处理 / 总数，一位小数百分比，无数据时为 '—' */
+  handledRate: string;
+}
