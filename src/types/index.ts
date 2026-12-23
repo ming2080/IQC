@@ -164,3 +164,31 @@ export interface FeedbackSummary {
   /** 已处理占比 = 已处理 / 总数，一位小数百分比，无数据时为 '—' */
   handledRate: string;
 }
+
+/** 角色启动状态筛选（含全部）：启用为 enabled 为真，停用为 enabled 为假 */
+export type RoleEnabledFilter = '全部' | '启用' | '停用';
+
+/** 角色行（权限管理 -> 角色管理） */
+export interface RoleItem {
+  id: number;
+  enabled: boolean;
+  roleCode: string;
+  roleName: string;
+  roleDesc: string;
+  permissions: string;
+  operator: string;
+  updateTime: string;
+}
+
+/** 角色汇总：由当前名称/启动状态筛选结果推导，筛选与启停切换后自动联动 */
+export interface RoleSummary {
+  total: number;
+  enabled: number;
+  disabled: number;
+  /** 权限范围数（去重） */
+  permissionCount: number;
+  /** 操作人数（去重） */
+  operatorCount: number;
+  /** 启用占比 = 启用 / 总数，一位小数百分比，无数据时为 '—' */
+  enabledRate: string;
+}

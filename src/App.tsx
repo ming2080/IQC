@@ -59,7 +59,7 @@ import {
   Cell,
   ComposedChart
 } from 'recharts';
-import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter, QmAuditIqcConclusionFilter, DispatchStatusFilter, CompProgressFilter, WmsFailReasonFilter, EquipmentStatusFilter, FeedbackStatusFilter } from './types';
+import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter, QmAuditIqcConclusionFilter, DispatchStatusFilter, CompProgressFilter, WmsFailReasonFilter, EquipmentStatusFilter, FeedbackStatusFilter, RoleEnabledFilter } from './types';
 import {
   PENDING_MATERIALS,
   INSPECTING_MATERIALS,
@@ -146,6 +146,14 @@ import {
   getFeedbackStatusCounts,
   getFeedbackSummary,
 } from './data/feedback';
+import RoleEnabledFilterControl from './components/RoleEnabledFilterControl';
+import RoleSummaryBar from './components/RoleSummaryBar';
+import {
+  INITIAL_ROLE_MANAGEMENT_LIST,
+  filterRolesByEnabled,
+  getRoleEnabledCounts,
+  getRoleSummary,
+} from './data/roleManagement';
 
 const INITIAL_DISPATCH_LIST = [
   { id: 1, code: '8020080001', name: '高灵敏度霍尔传感器', mlot: 'MLOT202610-1', lpn: 'LPN001', supplierCode: '100021', supplierAbbr: '群创光电', batch: '20261020', qty: 5000, orderNo: 'W01110015', goodsNo: '0001805901', spot: '是', paperless: '否', wms: '是', failReason: '', dispatcher: '陈静', inspector: '李明', status: '已派单', remark: '加急件' },
@@ -539,37 +547,6 @@ const INITIAL_AUTO_DISPATCH_LIST = Array.from({ length: 25 }, (_, i) => {
   };
 });
 
-const INITIAL_ROLE_MANAGEMENT_LIST = Array.from({ length: 25 }, (_, i) => {
-  const id = i + 1;
-  const roleNames = [
-    '系统管理员', '质量总监', '质检经理', '外检组长', 'IQC检验员', 
-    'IPQC检验员', 'FQC检验员', '计量管理员', '质量审计员', '仓管主管',
-    '生产组长', '工艺工程师', '设备维护员', '供应商协同员', '客诉专员',
-    '可靠性测试员', '实验室主任', '数据统计员', '文档管理员', '安全员',
-    '高级检验专家', '来料检验长', '过程巡检长', '成品放行长', '质量协调员'
-  ];
-  const roleCodes = [
-    'ROLE_ADMIN', 'ROLE_QUALITY_DIR', 'ROLE_QUALITY_MGR', 'ROLE_LEADER_EXT', 'ROLE_INSPECTOR_IQC',
-    'ROLE_INSPECTOR_IPQC', 'ROLE_INSPECTOR_FQC', 'ROLE_METROLOGY', 'ROLE_AUDITOR', 'ROLE_WAREHOUSE',
-    'ROLE_PROD_LEADER', 'ROLE_PROCESS_ENG', 'ROLE_EQUIP_MAINT', 'ROLE_SUPPLIER_CO', 'ROLE_CUSTOMER_SVC',
-    'ROLE_RELIABILITY', 'ROLE_LAB_DIRECTOR', 'ROLE_DATA_ANALYST', 'ROLE_DOC_ADMIN', 'ROLE_SAFETY',
-    'ROLE_SENIOR_EXP', 'ROLE_IQC_HEAD', 'ROLE_IPQC_HEAD', 'ROLE_FQC_HEAD', 'ROLE_QUALITY_COORD'
-  ];
-  const operators = ['张伟', '李娜', '王强', '刘洋', '陈静', '张敏', '李伟', '王芳', '刘军', '陈涛'];
-  const name = roleNames[i % roleNames.length];
-  const code = roleCodes[i % roleCodes.length];
-  const operator = operators[i % operators.length];
-  return {
-    id,
-    enabled: true,
-    roleCode: code,
-    roleName: name,
-    roleDesc: `${name}负责相关模块的管理与日常质量管控审批工作`,
-    permissions: '全部权限 / 检验 / 审核 / 报表',
-    operator,
-    updateTime: '2026-10-20 14:30'
-  };
-});
 
 
 
@@ -2487,14 +2464,18 @@ export default function App() {
 
   // 权限管理 -> 角色管理
   const [roleNameFilter, setRoleNameFilter] = useState('');
+  const [roleEnabledFilter, setRoleEnabledFilter] = useState<RoleEnabledFilter>('全部');
   const [roleManagementList, setRoleManagementList] = useState(INITIAL_ROLE_MANAGEMENT_LIST);
   const [roleCurrentPage, setRoleCurrentPage] = useState(1);
   const [roleJumpPage, setRoleJumpPage] = useState('1');
   const rolePageSize = 10;
-  const filteredRoleList = roleManagementList.filter(item => {
+  const filteredRoleList = filterRolesByEnabled(roleManagementList, roleEnabledFilter).filter(item => {
     if (!roleNameFilter.trim()) return true;
     return item.roleName.includes(roleNameFilter.trim()) || item.roleCode.includes(roleNameFilter.trim());
   });
+  /** 启动状态选项条数按全量角色统计，汇总随名称/启动状态筛选结果联动 */
+  const roleEnabledCounts = getRoleEnabledCounts(roleManagementList);
+  const roleSummary = getRoleSummary(filteredRoleList);
   const totalRoleCount = filteredRoleList.length;
   const totalRolePages = Math.max(1, Math.ceil(totalRoleCount / rolePageSize));
   const currentRoleList = filteredRoleList.slice((roleCurrentPage - 1) * rolePageSize, roleCurrentPage * rolePageSize);
@@ -2504,6 +2485,7 @@ export default function App() {
   };
   const handleResetRole = () => {
     setRoleNameFilter('');
+    setRoleEnabledFilter('全部');
     setRoleCurrentPage(1);
   };
 
@@ -10742,6 +10724,15 @@ export default function App() {
                       className="w-44 px-3 py-1.5 border border-slate-300 rounded focus:border-blue-500 outline-none text-xs bg-white"
                     />
                   </div>
+                  <RoleEnabledFilterControl
+                    value={roleEnabledFilter}
+                    counts={roleEnabledCounts}
+                    onChange={(value) => {
+                      setRoleEnabledFilter(value);
+                      setRoleCurrentPage(1);
+                      setRoleJumpPage('1');
+                    }}
+                  />
                   <div className="flex items-center space-x-2">
                     <button
                       type="button"
@@ -10762,6 +10753,7 @@ export default function App() {
                   </div>
                 </div>
 
+                <RoleSummaryBar summary={roleSummary} />
                 <div className="pt-1">
                   <button
                     type="button"
