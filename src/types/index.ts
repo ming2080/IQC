@@ -192,3 +192,44 @@ export interface RoleSummary {
   /** 启用占比 = 启用 / 总数，一位小数百分比，无数据时为 '—' */
   enabledRate: string;
 }
+
+/** 用户行（权限管理 -> 用户管理） */
+export interface UserItem {
+  id: number;
+  enabled: boolean;
+  account: string;
+  name: string;
+  department: string;
+  dispatchOrder: number;
+  signRole: string;
+  userRole: string;
+  inspectorCode: string;
+  autoDispatch: string;
+  materialGroup: string;
+  ip: string;
+  email: string;
+  leaveStart: string;
+  leaveEnd: string;
+  operator: string;
+  updateTime: string;
+  inspectionCategory?: string;
+  workStatus?: string;
+}
+
+/** 用户所属部门筛选（含全部，部门选项由当前用户清单推导） */
+export type UserDepartmentFilter = '全部' | string;
+
+/** 用户汇总：由当前关键字/部门筛选结果推导，筛选与增删、启停后自动联动 */
+export interface UserSummary {
+  total: number;
+  enabled: number;
+  disabled: number;
+  /** 参与自动派单人数（autoDispatch 为 '是'） */
+  autoDispatchCount: number;
+  /** 所属部门数（去重） */
+  departmentCount: number;
+  /** 检验物料组数（去重） */
+  materialGroupCount: number;
+  /** 启用占比 = 启用 / 总数，一位小数百分比，无数据时为 '—' */
+  enabledRate: string;
+}

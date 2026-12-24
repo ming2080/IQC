@@ -59,7 +59,7 @@ import {
   Cell,
   ComposedChart
 } from 'recharts';
-import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter, QmAuditIqcConclusionFilter, DispatchStatusFilter, CompProgressFilter, WmsFailReasonFilter, EquipmentStatusFilter, FeedbackStatusFilter, RoleEnabledFilter } from './types';
+import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter, QmAuditIqcConclusionFilter, DispatchStatusFilter, CompProgressFilter, WmsFailReasonFilter, EquipmentStatusFilter, FeedbackStatusFilter, RoleEnabledFilter, UserDepartmentFilter } from './types';
 import {
   PENDING_MATERIALS,
   INSPECTING_MATERIALS,
@@ -154,6 +154,16 @@ import {
   getRoleEnabledCounts,
   getRoleSummary,
 } from './data/roleManagement';
+import UserDepartmentFilterControl from './components/UserDepartmentFilterControl';
+import UserSummaryBar from './components/UserSummaryBar';
+import {
+  INITIAL_USER_MANAGEMENT_LIST,
+  filterUsersByKeyword,
+  getUserDepartments,
+  filterUsersByDepartment,
+  getUserDepartmentCounts,
+  getUserSummary,
+} from './data/userManagement';
 
 const INITIAL_DISPATCH_LIST = [
   { id: 1, code: '8020080001', name: '高灵敏度霍尔传感器', mlot: 'MLOT202610-1', lpn: 'LPN001', supplierCode: '100021', supplierAbbr: '群创光电', batch: '20261020', qty: 5000, orderNo: 'W01110015', goodsNo: '0001805901', spot: '是', paperless: '否', wms: '是', failReason: '', dispatcher: '陈静', inspector: '李明', status: '已派单', remark: '加急件' },
@@ -474,34 +484,6 @@ const INITIAL_INSPECTOR_TIMELINESS_LIST = [
   { id: 19, name: '张敏', totalBatches: 350, completedBatches: 345, completionRate: '98.6%', timelyBatches: 330, timelyRate: '95.7%', passed: 330, concession: 10, rejected: 4, review: 1, inspectDate: '2026-10-13' },
   { id: 20, name: '刘涛', totalBatches: 310, completedBatches: 305, completionRate: '98.4%', timelyBatches: 290, timelyRate: '95.1%', passed: 290, concession: 10, rejected: 4, review: 1, inspectDate: '2026-10-12' },
 ];
-
-const INITIAL_USER_MANAGEMENT_LIST = Array.from({ length: 60 }, (_, i) => {
-  const id = i + 1;
-  const names = ['张伟', '王伟', '李娜', '王芳', '张敏', '李伟', '刘洋', '陈静', '杨洋', '黄健', '吴杰', '郑晨', '王强', '刘涛', '李强', '赵磊', '孙涛', '郭敏', '周涛', '林峰'];
-  const operators = ['张伟', '李娜', '王强', '刘洋', '陈静', '张敏', '李伟', '王芳', '刘军', '陈涛'];
-  const name = names[i % names.length];
-  const operator = operators[i % operators.length];
-  const account = 10001 + i;
-  return {
-    id,
-    enabled: true,
-    account: String(account),
-    name: `${name}${i > 19 ? Math.floor(i / 20) + 1 : ''}`,
-    department: i % 3 === 0 ? '质检部' : i % 3 === 1 ? '计量室' : '实验室',
-    dispatchOrder: i + 1,
-    signRole: i % 2 === 0 ? '外检组长' : '质检经理',
-    userRole: 'IQC检验员',
-    inspectorCode: `QC${String(i + 1).padStart(3, '0')}`,
-    autoDispatch: i % 3 === 0 ? '否' : '是',
-    materialGroup: i % 2 === 0 ? '主控MCU与微处理器' : 'SMT车规贴片电容',
-    ip: `192.168.1.${101 + (i % 100)}`,
-    email: `user${account}@company.com`,
-    leaveStart: '—',
-    leaveEnd: '—',
-    operator,
-    updateTime: '2026-10-20 12:12'
-  };
-});
 
 const INITIAL_EMAIL_GROUP_LIST = Array.from({ length: 25 }, (_, i) => {
   const id = i + 1;
@@ -2315,14 +2297,19 @@ export default function App() {
   // 权限管理 -> 用户管理
   const [permissionManagementOpen, setPermissionManagementOpen] = useState(true);
   const [userRoleFilter, setUserRoleFilter] = useState('');
+  const [userDepartmentFilter, setUserDepartmentFilter] = useState<UserDepartmentFilter>('全部');
   const [userManagementList, setUserManagementList] = useState(INITIAL_USER_MANAGEMENT_LIST);
   const [userCurrentPage, setUserCurrentPage] = useState(1);
   const [userJumpPage, setUserJumpPage] = useState('1');
   const userPageSize = 10;
-  const filteredUserList = userManagementList.filter(item => {
-    if (!userRoleFilter.trim()) return true;
-    return item.account.includes(userRoleFilter.trim()) || item.name.includes(userRoleFilter.trim()) || item.inspectorCode.includes(userRoleFilter.trim());
-  });
+  const filteredUserList = filterUsersByDepartment(
+    filterUsersByKeyword(userManagementList, userRoleFilter),
+    userDepartmentFilter,
+  );
+  /** 部门选项与条数按全量用户统计，汇总随关键字/部门筛选结果联动 */
+  const userDepartments = getUserDepartments(userManagementList);
+  const userDepartmentCounts = getUserDepartmentCounts(userManagementList);
+  const userSummary = getUserSummary(filteredUserList);
   const totalUserCount = filteredUserList.length;
   const totalUserPages = Math.max(1, Math.ceil(totalUserCount / userPageSize));
   const currentUserList = filteredUserList.slice((userCurrentPage - 1) * userPageSize, userCurrentPage * userPageSize);
@@ -2333,6 +2320,7 @@ export default function App() {
 
   const handleResetUser = () => {
     setUserRoleFilter('');
+    setUserDepartmentFilter('全部');
     setUserCurrentPage(1);
   };
 
@@ -11566,6 +11554,15 @@ export default function App() {
                       className="w-44 px-3 py-1.5 border border-slate-300 rounded focus:border-blue-500 outline-none text-xs bg-white"
                     />
                   </div>
+                  <UserDepartmentFilterControl
+                    value={userDepartmentFilter}
+                    departments={userDepartments}
+                    counts={userDepartmentCounts}
+                    onChange={(value) => {
+                      setUserDepartmentFilter(value);
+                      setUserCurrentPage(1);
+                    }}
+                  />
                   <div className="flex items-center space-x-2">
                     <button
                       type="button"
@@ -11596,6 +11593,7 @@ export default function App() {
                     <span>新增</span>
                   </button>
                 </div>
+                <UserSummaryBar summary={userSummary} />
               </div>
 
               {/* User Management Table Card */}
@@ -11696,7 +11694,7 @@ export default function App() {
 
                 {/* Pagination Footer */}
                 <div className="flex flex-wrap items-center justify-between pt-2 text-xs text-slate-500">
-                  <span>共 200 条记录 第 {userCurrentPage} / 60 页</span>
+                  <span>共 {totalUserCount} 条记录 第 {userCurrentPage} / {totalUserPages} 页</span>
                   <div className="flex items-center space-x-1">
                     <button
                       type="button"
