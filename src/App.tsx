@@ -59,7 +59,7 @@ import {
   Cell,
   ComposedChart
 } from 'recharts';
-import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter, QmAuditIqcConclusionFilter, DispatchStatusFilter, CompProgressFilter, WmsFailReasonFilter, EquipmentStatusFilter, FeedbackStatusFilter, RoleEnabledFilter, UserDepartmentFilter } from './types';
+import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter, QmAuditIqcConclusionFilter, DispatchStatusFilter, CompProgressFilter, WmsFailReasonFilter, EquipmentStatusFilter, FeedbackStatusFilter, RoleEnabledFilter, UserDepartmentFilter, EmailGroupOperatorFilter } from './types';
 import {
   PENDING_MATERIALS,
   INSPECTING_MATERIALS,
@@ -164,6 +164,16 @@ import {
   getUserDepartmentCounts,
   getUserSummary,
 } from './data/userManagement';
+import EmailGroupOperatorFilterControl from './components/EmailGroupOperatorFilterControl';
+import EmailGroupSummaryBar from './components/EmailGroupSummaryBar';
+import {
+  INITIAL_EMAIL_GROUP_LIST,
+  searchEmailGroups,
+  getEmailGroupOperators,
+  filterEmailGroupsByOperator,
+  getEmailGroupOperatorCounts,
+  getEmailGroupSummary,
+} from './data/emailGroup';
 
 const INITIAL_DISPATCH_LIST = [
   { id: 1, code: '8020080001', name: '高灵敏度霍尔传感器', mlot: 'MLOT202610-1', lpn: 'LPN001', supplierCode: '100021', supplierAbbr: '群创光电', batch: '20261020', qty: 5000, orderNo: 'W01110015', goodsNo: '0001805901', spot: '是', paperless: '否', wms: '是', failReason: '', dispatcher: '陈静', inspector: '李明', status: '已派单', remark: '加急件' },
@@ -484,28 +494,6 @@ const INITIAL_INSPECTOR_TIMELINESS_LIST = [
   { id: 19, name: '张敏', totalBatches: 350, completedBatches: 345, completionRate: '98.6%', timelyBatches: 330, timelyRate: '95.7%', passed: 330, concession: 10, rejected: 4, review: 1, inspectDate: '2026-10-13' },
   { id: 20, name: '刘涛', totalBatches: 310, completedBatches: 305, completionRate: '98.4%', timelyBatches: 290, timelyRate: '95.1%', passed: 290, concession: 10, rejected: 4, review: 1, inspectDate: '2026-10-12' },
 ];
-
-const INITIAL_EMAIL_GROUP_LIST = Array.from({ length: 25 }, (_, i) => {
-  const id = i + 1;
-  const codes = ['A001', 'A002', 'A003', 'A004', 'A005', 'A006', 'A007', 'A008', 'A009', 'A010'];
-  const names = ['不合格信息通知', '质检异常提醒', '巡检超期预警', '外协件送检通知', 'IQC批次审核通知', 'IPQC巡检异常通告', 'FQC成品放行通告', '质量客诉跟进通知', '计量设备校准通知', '供方质量月报推送'];
-  const descs = ['入厂检验不合格信息通知', '生产过程异常即时推送', '巡检任务超时未完成预警', '外协件到货送检提醒', 'IQC来料检验批次审核通告', 'IPQC制程巡检异常通告', 'FQC成品检验放行通知', '客诉问题跟进处理派发通知', '检验设备到期校准提醒', '供应商质量表现月报自动推送'];
-  const operators = ['张伟', '李娜', '王强', '刘洋', '陈静', '张敏', '李伟', '王芳', '刘军', '陈涛'];
-  const code = codes[i % codes.length];
-  const name = names[i % names.length];
-  const desc = descs[i % descs.length];
-  const operator = operators[i % operators.length];
-  const dateObj = new Date(Date.now() - i * 3600 * 1000 * 2);
-  const updateTime = dateObj.toISOString().replace('T', ' ').substring(0, 16);
-  return {
-    id,
-    groupCode: code,
-    groupName: name,
-    groupDesc: desc,
-    operator,
-    updateTime
-  };
-});
 
 const INITIAL_AUTO_DISPATCH_LIST = Array.from({ length: 25 }, (_, i) => {
   const id = i + 1;
@@ -2551,16 +2539,20 @@ export default function App() {
   // 权限管理 -> 邮件组管理
   const [emailGroupCodeFilter, setEmailGroupCodeFilter] = useState('');
   const [emailGroupNameFilter, setEmailGroupNameFilter] = useState('');
+  const [emailGroupOperatorFilter, setEmailGroupOperatorFilter] = useState<EmailGroupOperatorFilter>('全部');
   const [emailGroupManagementList, setEmailGroupManagementList] = useState(INITIAL_EMAIL_GROUP_LIST);
   const [emailGroupCurrentPage, setEmailGroupCurrentPage] = useState(1);
   const [emailGroupJumpPage, setEmailGroupJumpPage] = useState('1');
   const emailGroupPageSize = 10;
 
-  const filteredEmailGroupList = emailGroupManagementList.filter(item => {
-    if (emailGroupCodeFilter.trim() && !item.groupCode.includes(emailGroupCodeFilter.trim())) return false;
-    if (emailGroupNameFilter.trim() && !item.groupName.includes(emailGroupNameFilter.trim())) return false;
-    return true;
-  });
+  const filteredEmailGroupList = filterEmailGroupsByOperator(
+    searchEmailGroups(emailGroupManagementList, emailGroupCodeFilter, emailGroupNameFilter),
+    emailGroupOperatorFilter,
+  );
+  /** 操作人选项条数按全量邮件组统计，汇总随代号/名称/操作人筛选结果联动 */
+  const emailGroupOperators = getEmailGroupOperators(emailGroupManagementList);
+  const emailGroupOperatorCounts = getEmailGroupOperatorCounts(emailGroupManagementList);
+  const emailGroupSummary = getEmailGroupSummary(filteredEmailGroupList);
   const totalEmailGroupCount = filteredEmailGroupList.length;
   const totalEmailGroupPages = Math.max(1, Math.ceil(totalEmailGroupCount / emailGroupPageSize));
   const currentEmailGroupList = filteredEmailGroupList.slice((emailGroupCurrentPage - 1) * emailGroupPageSize, emailGroupCurrentPage * emailGroupPageSize);
@@ -2571,7 +2563,16 @@ export default function App() {
   const handleResetEmailGroup = () => {
     setEmailGroupCodeFilter('');
     setEmailGroupNameFilter('');
+    setEmailGroupOperatorFilter('全部');
     setEmailGroupCurrentPage(1);
+    setEmailGroupJumpPage('1');
+  };
+
+  /** 操作人下拉切换后立即重新筛选并回到第一页，不用再点查询 */
+  const handleEmailGroupOperatorChange = (operator: EmailGroupOperatorFilter) => {
+    setEmailGroupOperatorFilter(operator);
+    setEmailGroupCurrentPage(1);
+    setEmailGroupJumpPage('1');
   };
 
   const [showAddEmailGroupModal, setShowAddEmailGroupModal] = useState(false);
@@ -10906,6 +10907,12 @@ export default function App() {
                       className="w-44 px-3 py-1.5 border border-slate-300 rounded focus:border-blue-500 outline-none text-xs bg-white"
                     />
                   </div>
+                  <EmailGroupOperatorFilterControl
+                    value={emailGroupOperatorFilter}
+                    operators={emailGroupOperators}
+                    counts={emailGroupOperatorCounts}
+                    onChange={handleEmailGroupOperatorChange}
+                  />
                   <div className="flex items-center space-x-2">
                     <button
                       type="button"
@@ -10926,6 +10933,7 @@ export default function App() {
                   </div>
                 </div>
 
+                <EmailGroupSummaryBar summary={emailGroupSummary} />
                 <div className="pt-1">
                   <button
                     type="button"

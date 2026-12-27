@@ -233,3 +233,29 @@ export interface UserSummary {
   /** 启用占比 = 启用 / 总数，一位小数百分比，无数据时为 '—' */
   enabledRate: string;
 }
+
+/** 邮件组行（权限管理 -> 邮件组管理） */
+export interface EmailGroupItem {
+  id: number;
+  groupCode: string;
+  groupName: string;
+  groupDesc: string;
+  operator: string;
+  updateTime: string;
+}
+
+/** 邮件组操作人筛选（含全部，操作人选项由当前邮件组清单推导） */
+export type EmailGroupOperatorFilter = '全部' | string;
+
+/** 邮件组汇总：由当前代号/名称/操作人筛选结果推导，筛选与增删改后自动联动 */
+export interface EmailGroupSummary {
+  total: number;
+  /** 邮件组代号数（去重） */
+  codeCount: number;
+  /** 邮件组名称数（去重） */
+  nameCount: number;
+  /** 操作人数（去重） */
+  operatorCount: number;
+  /** 最近一次更新时间，无数据时为 '—' */
+  latestUpdateTime: string;
+}
