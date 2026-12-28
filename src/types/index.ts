@@ -286,3 +286,39 @@ export interface AutoDispatchSummary {
   /** 最近一次更新时间，无数据时为 '—' */
   latestUpdateTime: string;
 }
+
+/** 抽样方案行（基础管理 -> 抽样方案） */
+export interface SamplingPlanItem {
+  id: number;
+  samplingScheme: string;
+  testPlan: string;
+  aql: string;
+  qtyMax: number;
+  qtyMin: number;
+  sampleQty: number;
+  strictSampleQty: number;
+  updateTime: string;
+  maintainer: string;
+}
+
+/** 抽样方案筛选（含全部，方案选项由当前抽样方案清单推导） */
+export type SamplingSchemeFilter = '全部' | string;
+
+/** 抽样方案汇总：由当前抽样方案/检验方案/AQL 筛选结果推导，筛选与增删改后自动联动 */
+export interface SamplingPlanSummary {
+  total: number;
+  /** 抽样方案种数（去重） */
+  schemeCount: number;
+  /** 检验方案种数（去重） */
+  testPlanCount: number;
+  /** AQL 种数（去重） */
+  aqlCount: number;
+  /** 维护人数（去重） */
+  maintainerCount: number;
+  /** 抽样数量合计 */
+  sampleQtyTotal: number;
+  /** 加严抽样数量合计 */
+  strictSampleQtyTotal: number;
+  /** 最近一次更新时间，无数据时为 '—' */
+  latestUpdateTime: string;
+}
