@@ -59,7 +59,7 @@ import {
   Cell,
   ComposedChart
 } from 'recharts';
-import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter, QmAuditIqcConclusionFilter, DispatchStatusFilter, CompProgressFilter, WmsFailReasonFilter, EquipmentStatusFilter, FeedbackStatusFilter, RoleEnabledFilter, UserDepartmentFilter, EmailGroupOperatorFilter } from './types';
+import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter, QmAuditIqcConclusionFilter, DispatchStatusFilter, CompProgressFilter, WmsFailReasonFilter, EquipmentStatusFilter, FeedbackStatusFilter, RoleEnabledFilter, UserDepartmentFilter, EmailGroupOperatorFilter, AutoDispatchEnabledFilter } from './types';
 import {
   PENDING_MATERIALS,
   INSPECTING_MATERIALS,
@@ -174,6 +174,18 @@ import {
   getEmailGroupOperatorCounts,
   getEmailGroupSummary,
 } from './data/emailGroup';
+import AutoDispatchMaterialFilterControl from './components/AutoDispatchMaterialFilterControl';
+import AutoDispatchEnabledFilterControl from './components/AutoDispatchEnabledFilterControl';
+import AutoDispatchSummaryBar from './components/AutoDispatchSummaryBar';
+import {
+  INITIAL_AUTO_DISPATCH_LIST,
+  getAutoDispatchMaterialGroups,
+  getAutoDispatchMaterialGroupCounts,
+  filterAutoDispatchByMaterialGroup,
+  filterAutoDispatchByEnabled,
+  getAutoDispatchEnabledCounts,
+  getAutoDispatchSummary,
+} from './data/autoDispatch';
 
 const INITIAL_DISPATCH_LIST = [
   { id: 1, code: '8020080001', name: '高灵敏度霍尔传感器', mlot: 'MLOT202610-1', lpn: 'LPN001', supplierCode: '100021', supplierAbbr: '群创光电', batch: '20261020', qty: 5000, orderNo: 'W01110015', goodsNo: '0001805901', spot: '是', paperless: '否', wms: '是', failReason: '', dispatcher: '陈静', inspector: '李明', status: '已派单', remark: '加急件' },
@@ -494,31 +506,6 @@ const INITIAL_INSPECTOR_TIMELINESS_LIST = [
   { id: 19, name: '张敏', totalBatches: 350, completedBatches: 345, completionRate: '98.6%', timelyBatches: 330, timelyRate: '95.7%', passed: 330, concession: 10, rejected: 4, review: 1, inspectDate: '2026-10-13' },
   { id: 20, name: '刘涛', totalBatches: 310, completedBatches: 305, completionRate: '98.4%', timelyBatches: 290, timelyRate: '95.1%', passed: 290, concession: 10, rejected: 4, review: 1, inspectDate: '2026-10-12' },
 ];
-
-const INITIAL_AUTO_DISPATCH_LIST = Array.from({ length: 25 }, (_, i) => {
-  const id = i + 1;
-  const materialGroups = [
-    '物料组1', '物料组2', '物料组3', '物料组4', '物料组5',
-    '物料组6', '物料组7', '物料组8', '物料组9', '物料组10',
-    '主控MCU与微处理器', 'SMT车规贴片电容', '功率半导体MOSFET',
-    '高密度双面PCB电路板', '高精度贴片电阻', '车规级晶振谐振器'
-  ];
-  const materialGroup = materialGroups[i % materialGroups.length];
-  const operators = ['张伟', '李娜', '王强', '刘洋', '陈静', '张敏', '李伟', '王芳', '刘军', '陈涛'];
-  const operator = operators[i % operators.length];
-  const dateObj = new Date(Date.now() - i * 3600 * 1000 * 2);
-  const updateTime = dateObj.toISOString().replace('T', ' ').substring(0, 16);
-  return {
-    id,
-    materialGroup,
-    enabled: i % 4 !== 0,
-    operator,
-    updateTime
-  };
-});
-
-
-
 
 const INITIAL_SUPPLIER_REPORT_DATA = [
   { id: 1, code: '101001', supplier: '深圳市德赛电池有限公司', passed: 318, concession: 14, rejected: 2, review: 0, totalBatches: 334, passRate: '95.2%', rejectRate: '0.60%', inspectDate: '2026-10-21' },
@@ -2641,17 +2628,23 @@ export default function App() {
   };
 
   // 权限管理 -> 自动派单设置
-  const [autoDispatchMaterialFilter, setAutoDispatchMaterialFilter] = useState('');
+  const [autoDispatchMaterialFilter, setAutoDispatchMaterialFilter] = useState('全部');
+  const [autoDispatchEnabledFilter, setAutoDispatchEnabledFilter] = useState<AutoDispatchEnabledFilter>('全部');
   const [autoDispatchManagementList, setAutoDispatchManagementList] = useState(INITIAL_AUTO_DISPATCH_LIST);
   const [autoDispatchCurrentPage, setAutoDispatchCurrentPage] = useState(1);
   const [autoDispatchJumpPage, setAutoDispatchJumpPage] = useState('1');
   const [autoDispatchSelectedIds, setAutoDispatchSelectedIds] = useState<number[]>([]);
   const autoDispatchPageSize = 10;
 
-  const filteredAutoDispatchList = autoDispatchManagementList.filter(item => {
-    if (autoDispatchMaterialFilter.trim() && !item.materialGroup.includes(autoDispatchMaterialFilter.trim())) return false;
-    return true;
-  });
+  const filteredAutoDispatchList = filterAutoDispatchByEnabled(
+    filterAutoDispatchByMaterialGroup(autoDispatchManagementList, autoDispatchMaterialFilter),
+    autoDispatchEnabledFilter,
+  );
+  /** 物料组/启用状态选项条数按全量清单统计，汇总随物料组/启用状态筛选与启停联动 */
+  const autoDispatchMaterialGroups = getAutoDispatchMaterialGroups(autoDispatchManagementList);
+  const autoDispatchMaterialGroupCounts = getAutoDispatchMaterialGroupCounts(autoDispatchManagementList);
+  const autoDispatchEnabledCounts = getAutoDispatchEnabledCounts(autoDispatchManagementList);
+  const autoDispatchSummary = getAutoDispatchSummary(filteredAutoDispatchList);
 
   const totalAutoDispatchCount = filteredAutoDispatchList.length;
   const totalAutoDispatchPages = Math.max(1, Math.ceil(totalAutoDispatchCount / autoDispatchPageSize));
@@ -2662,8 +2655,10 @@ export default function App() {
   };
 
   const handleResetAutoDispatch = () => {
-    setAutoDispatchMaterialFilter('');
+    setAutoDispatchMaterialFilter('全部');
+    setAutoDispatchEnabledFilter('全部');
     setAutoDispatchCurrentPage(1);
+    setAutoDispatchJumpPage('1');
   };
 
   const handleToggleAutoDispatchItem = (id: number) => {
@@ -11075,23 +11070,17 @@ export default function App() {
               {/* Search Filter Bar & Action Toolbar Card */}
               <div className="bg-white rounded-lg p-4 border border-slate-200 shadow-2xs space-y-3">
                 <div className="flex flex-wrap items-center gap-6 text-xs font-medium text-slate-700">
-                  <div className="flex items-center space-x-2">
-                    <span>物料组:</span>
-                    <select
-                      value={autoDispatchMaterialFilter}
-                      onChange={(e) => setAutoDispatchMaterialFilter(e.target.value)}
-                      className="w-48 px-3 py-1.5 border border-slate-300 rounded focus:border-blue-500 outline-none text-xs bg-white"
-                    >
-                      <option value="">全部</option>
-                      <option value="物料组1">物料组1</option>
-                      <option value="物料组2">物料组2</option>
-                      <option value="物料组3">物料组3</option>
-                      <option value="物料组4">物料组4</option>
-                      <option value="物料组5">物料组5</option>
-                      <option value="主控MCU与微处理器">主控MCU与微处理器</option>
-                      <option value="SMT车规贴片电容">SMT车规贴片电容</option>
-                    </select>
-                  </div>
+                  <AutoDispatchMaterialFilterControl
+                    value={autoDispatchMaterialFilter}
+                    materialGroups={autoDispatchMaterialGroups}
+                    counts={autoDispatchMaterialGroupCounts}
+                    onChange={(value) => { setAutoDispatchMaterialFilter(value); setAutoDispatchCurrentPage(1); }}
+                  />
+                  <AutoDispatchEnabledFilterControl
+                    value={autoDispatchEnabledFilter}
+                    counts={autoDispatchEnabledCounts}
+                    onChange={(value) => { setAutoDispatchEnabledFilter(value); setAutoDispatchCurrentPage(1); }}
+                  />
                   <div className="flex items-center space-x-2">
                     <button
                       type="button"
@@ -11130,6 +11119,7 @@ export default function App() {
                     <span>批量关闭</span>
                   </button>
                 </div>
+                <AutoDispatchSummaryBar summary={autoDispatchSummary} />
               </div>
 
               {/* Auto Dispatch Table Card */}

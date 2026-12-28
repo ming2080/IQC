@@ -259,3 +259,30 @@ export interface EmailGroupSummary {
   /** 最近一次更新时间，无数据时为 '—' */
   latestUpdateTime: string;
 }
+
+/** 自动派单设置行（权限管理 -> 自动派单设置） */
+export interface AutoDispatchItem {
+  id: number;
+  materialGroup: string;
+  enabled: boolean;
+  operator: string;
+  updateTime: string;
+}
+
+/** 自动派单启用状态筛选（全部/启用/关闭，选项条数由当前清单推导） */
+export type AutoDispatchEnabledFilter = '全部' | '启用' | '关闭';
+
+/** 自动派单汇总：由当前物料组/启用状态筛选结果推导，筛选与启停、批量启停后自动联动 */
+export interface AutoDispatchSummary {
+  total: number;
+  enabled: number;
+  disabled: number;
+  /** 物料组数（去重） */
+  materialGroupCount: number;
+  /** 操作人数（去重） */
+  operatorCount: number;
+  /** 启用占比 = 启用 / 总数，一位小数百分比，无数据时为 '—' */
+  enabledRate: string;
+  /** 最近一次更新时间，无数据时为 '—' */
+  latestUpdateTime: string;
+}
