@@ -365,3 +365,29 @@ export interface MaterialManagementSummary {
   /** 最近一次更新时间，无数据时为 '—' */
   latestUpdateTime: string;
 }
+
+/** 供应商行（定点信息 -> 供应商清单） */
+export interface SupplierItem {
+  id: number;
+  code: string;
+  abbr: string;
+  fullName: string;
+  updateTime: string;
+  updater: string;
+}
+
+/** 供应商更新人筛选（含全部，更新人选项由当前供应商清单推导） */
+export type SupplierUpdaterFilter = '全部' | string;
+
+/** 供应商汇总：由当前供方代号/简称/更新人筛选结果推导，筛选与增删改后自动联动 */
+export interface SupplierSummary {
+  total: number;
+  /** 供方代号数（去重） */
+  codeCount: number;
+  /** 供方简称数（去重） */
+  abbrCount: number;
+  /** 更新人数（去重） */
+  updaterCount: number;
+  /** 最近一次更新时间，无数据时为 '—' */
+  latestUpdateTime: string;
+}

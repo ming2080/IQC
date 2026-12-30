@@ -59,7 +59,7 @@ import {
   Cell,
   ComposedChart
 } from 'recharts';
-import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter, QmAuditIqcConclusionFilter, DispatchStatusFilter, CompProgressFilter, WmsFailReasonFilter, EquipmentStatusFilter, FeedbackStatusFilter, RoleEnabledFilter, UserDepartmentFilter, EmailGroupOperatorFilter, AutoDispatchEnabledFilter, SamplingSchemeFilter, MaterialMaintainerFilter } from './types';
+import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter, QmAuditIqcConclusionFilter, DispatchStatusFilter, CompProgressFilter, WmsFailReasonFilter, EquipmentStatusFilter, FeedbackStatusFilter, RoleEnabledFilter, UserDepartmentFilter, EmailGroupOperatorFilter, AutoDispatchEnabledFilter, SamplingSchemeFilter, MaterialMaintainerFilter, SupplierUpdaterFilter } from './types';
 import {
   PENDING_MATERIALS,
   INSPECTING_MATERIALS,
@@ -207,6 +207,16 @@ import {
   searchMaterialManagement,
   getMaterialManagementSummary,
 } from './data/materialManagement';
+import SupplierUpdaterFilterControl from './components/SupplierUpdaterFilterControl';
+import SupplierSummaryBar from './components/SupplierSummaryBar';
+import {
+  INITIAL_SUPPLIER_LIST,
+  searchSuppliers,
+  getSupplierUpdaters,
+  getSupplierUpdaterCounts,
+  filterSuppliersByUpdater,
+  getSupplierSummary,
+} from './data/supplierList';
 
 const INITIAL_DISPATCH_LIST = [
   { id: 1, code: '8020080001', name: '高灵敏度霍尔传感器', mlot: 'MLOT202610-1', lpn: 'LPN001', supplierCode: '100021', supplierAbbr: '群创光电', batch: '20261020', qty: 5000, orderNo: 'W01110015', goodsNo: '0001805901', spot: '是', paperless: '否', wms: '是', failReason: '', dispatcher: '陈静', inspector: '李明', status: '已派单', remark: '加急件' },
@@ -285,24 +295,6 @@ const INITIAL_COMPREHENSIVE_QUERY_LIST = [
   { id: 9, routineCheck: '已检验', lab: '不涉及', progress: '已完结', code: '8020080029', name: '高性能低功耗MCU 32位', spec: 'LQFP-48', supplierAbbr: '兆易创新', batch: '20261012', qty: 3500, expectedTime: '2026-10-13 00:00', dispatchTime: '2026-10-12 11:30:25', location: 'K1E0A4102', inspectorCode: 'QC001', materialType: '常规检验物料', conclusion: '合格接收', feedbackNo: '/', report: '报告详情' },
   { id: 10, routineCheck: '已检验', lab: '不涉及', progress: '已完结', code: '8020080030', name: '快速恢复二极管 200V 2A', spec: 'SMB', supplierAbbr: '扬杰科技', batch: '20261011', qty: 12000, expectedTime: '2026-10-12 00:00', dispatchTime: '2026-10-11 09:05:40', location: 'K1E0A4102', inspectorCode: 'QC002', materialType: '常规检验物料', conclusion: '合格接收', feedbackNo: '/', report: '报告详情' },
 ].sort((a, b) => b.batch.localeCompare(a.batch));
-
-const INITIAL_SUPPLIER_LIST = [
-  { id: 1, code: '101001', abbr: '村田中国', fullName: '村田电子（中国）有限公司', updateTime: '2026-10-20 16:30:00', updater: '陈静' },
-  { id: 2, code: '101002', abbr: '长电科技', fullName: '江苏长电科技股份有限公司', updateTime: '2026-10-20 14:15:00', updater: '周浩' },
-  { id: 3, code: '101003', abbr: '华天科技', fullName: '天水华天科技股份有限公司', updateTime: '2026-10-19 18:20:00', updater: '李明' },
-  { id: 4, code: '101004', abbr: '京东方', fullName: '京东方科技集团股份有限公司', updateTime: '2026-10-19 11:45:00', updater: '张伟' },
-  { id: 5, code: '101005', abbr: '胜宏科技', fullName: '胜宏科技（惠州）股份有限公司', updateTime: '2026-10-18 16:10:00', updater: '刘洋' },
-  { id: 6, code: '101006', abbr: '顺络电子', fullName: '深圳顺络电子股份有限公司', updateTime: '2026-10-18 10:05:00', updater: '郭敏' },
-  { id: 7, code: '101007', abbr: '歌尔股份', fullName: '歌尔股份有限公司', updateTime: '2026-10-17 15:50:00', updater: '王强' },
-  { id: 8, code: '101008', abbr: '立讯精密', fullName: '立讯精密工业股份有限公司', updateTime: '2026-10-17 09:30:00', updater: '徐婷' },
-  { id: 9, code: '101009', abbr: '风华高科', fullName: '广东风华高新科技股份有限公司', updateTime: '2026-10-16 14:40:00', updater: '赵磊' },
-  { id: 10, code: '101010', abbr: '三环集团', fullName: '潮州三环（集团）股份有限公司', updateTime: '2026-10-16 11:15:00', updater: '林芳' },
-  { id: 11, code: '101011', abbr: '士兰微', fullName: '杭州士兰微电子股份有限公司', updateTime: '2026-10-15 17:00:00', updater: '孙涛' },
-  { id: 12, code: '101012', abbr: '扬杰科技', fullName: '扬州扬杰电子科技股份有限公司', updateTime: '2026-10-15 10:25:00', updater: '黄健' },
-  { id: 13, code: '101013', abbr: '韦尔股份', fullName: '上海韦尔半导体股份有限公司', updateTime: '2026-10-14 16:00:00', updater: '吴杰' },
-  { id: 14, code: '101014', abbr: '圣邦股份', fullName: '圣邦微电子（北京）股份有限公司', updateTime: '2026-10-14 09:10:00', updater: '杨洋' },
-  { id: 15, code: '101015', abbr: '兆易创新', fullName: '兆易创新科技集团股份有限公司', updateTime: '2026-10-13 15:35:00', updater: '郑晨' },
-].sort((a, b) => b.updateTime.localeCompare(a.updateTime));
 
 const INITIAL_SPOT_MATERIAL_LIST = [
   { id: 1, supplierCode: '101001', supplierName: '村田电子（中国）有限公司', materialCode: '8020080021', materialName: '车规级多层陶瓷电容器 22uF', drawingNo: 'DWG-CAP-0219', spec: 'CL21-22uF-16V-X7R', isConsumable: '否', consumableType: '—', consumableQty: '—', consumableStartTime: '—', consumableEndTime: '—', updateTime: '2026-10-20 16:45:00', maintainer: '陈静' },
@@ -838,6 +830,11 @@ export default function App() {
   const [supplierCodeFilter, setSupplierCodeFilter] = useState('');
   const [supplierAbbrFilter, setSupplierAbbrFilter] = useState('');
   const [supplierList, setSupplierList] = useState(INITIAL_SUPPLIER_LIST);
+  const [supplierUpdaterFilter, setSupplierUpdaterFilter] = useState<SupplierUpdaterFilter>('全部');
+  const supplierUpdaters = getSupplierUpdaters(supplierList);
+  const supplierUpdaterCounts = getSupplierUpdaterCounts(supplierList);
+  const filteredSupplierList = filterSuppliersByUpdater(supplierList, supplierUpdaterFilter);
+  const supplierSummary = getSupplierSummary(filteredSupplierList);
 
   // Material Group (基础管理 -> 物料组) states & handlers
   const [filterMgCode, setFilterMgCode] = useState('');
@@ -2778,19 +2775,13 @@ export default function App() {
   const [suppFormFullName, setSuppFormFullName] = useState('');
 
   const handleSearchSupplier = () => {
-    let filtered = INITIAL_SUPPLIER_LIST;
-    if (supplierCodeFilter.trim()) {
-      filtered = filtered.filter(s => s.code.includes(supplierCodeFilter.trim()));
-    }
-    if (supplierAbbrFilter.trim()) {
-      filtered = filtered.filter(s => s.abbr.includes(supplierAbbrFilter.trim()));
-    }
-    setSupplierList(filtered);
+    setSupplierList(searchSuppliers(INITIAL_SUPPLIER_LIST, supplierCodeFilter, supplierAbbrFilter));
   };
 
   const handleResetSupplier = () => {
     setSupplierCodeFilter('');
     setSupplierAbbrFilter('');
+    setSupplierUpdaterFilter('全部');
     setSupplierList(INITIAL_SUPPLIER_LIST);
   };
 
@@ -7963,6 +7954,13 @@ export default function App() {
                   />
                 </div>
 
+                <SupplierUpdaterFilterControl
+                  value={supplierUpdaterFilter}
+                  updaters={supplierUpdaters}
+                  counts={supplierUpdaterCounts}
+                  onChange={setSupplierUpdaterFilter}
+                />
+
                 <div className="flex items-center space-x-2">
                   <button
                     onClick={handleSearchSupplier}
@@ -8015,6 +8013,8 @@ export default function App() {
                 </button>
               </div>
 
+              <SupplierSummaryBar summary={supplierSummary} />
+
               {/* Supplier Data Table matching screenshot image_6099a5d6.png */}
               <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
                 <div className="overflow-x-auto border border-slate-200 rounded-xl">
@@ -8031,7 +8031,7 @@ export default function App() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200 text-slate-600">
-                      {supplierList.map((item, idx) => (
+                      {filteredSupplierList.map((item, idx) => (
                         <tr key={item.id} className="hover:bg-slate-50 transition">
                           <td className="p-3 text-center font-medium">{idx + 1}</td>
                           <td className="p-3 text-center font-mono font-bold text-slate-800">{item.code}</td>
@@ -8051,7 +8051,7 @@ export default function App() {
 
                 {/* Pagination Footer matching screenshot image_6099a5d6.png */}
                 <div className="flex flex-wrap items-center justify-between pt-2 text-xs text-slate-500">
-                  <span>共 200 条记录 第 1 / 60 页</span>
+                  <span>共 {filteredSupplierList.length} 条记录 第 1 / 1 页</span>
                   <div className="flex items-center space-x-1">
                     <button className="px-3 py-1 bg-indigo-600 text-white rounded font-medium">1</button>
                     <button className="px-3 py-1 bg-slate-100 hover:bg-slate-200 rounded">2</button>
