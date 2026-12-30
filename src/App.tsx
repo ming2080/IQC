@@ -59,7 +59,7 @@ import {
   Cell,
   ComposedChart
 } from 'recharts';
-import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter, QmAuditIqcConclusionFilter, DispatchStatusFilter, CompProgressFilter, WmsFailReasonFilter, EquipmentStatusFilter, FeedbackStatusFilter, RoleEnabledFilter, UserDepartmentFilter, EmailGroupOperatorFilter, AutoDispatchEnabledFilter, SamplingSchemeFilter } from './types';
+import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter, QmAuditIqcConclusionFilter, DispatchStatusFilter, CompProgressFilter, WmsFailReasonFilter, EquipmentStatusFilter, FeedbackStatusFilter, RoleEnabledFilter, UserDepartmentFilter, EmailGroupOperatorFilter, AutoDispatchEnabledFilter, SamplingSchemeFilter, MaterialMaintainerFilter } from './types';
 import {
   PENDING_MATERIALS,
   INSPECTING_MATERIALS,
@@ -196,6 +196,17 @@ import {
   searchSamplingPlans,
   getSamplingPlanSummary,
 } from './data/samplingPlan';
+import MaterialMaintainerFilterControl from './components/MaterialMaintainerFilterControl';
+import MaterialManagementSummaryBar from './components/MaterialManagementSummaryBar';
+import {
+  INITIAL_MATERIAL_MANAGEMENT_LIST,
+  getMaterialMaintainers,
+  getMaterialMaintainerCounts,
+  filterMaterialsByMaintainer,
+  getMaterialCategories,
+  searchMaterialManagement,
+  getMaterialManagementSummary,
+} from './data/materialManagement';
 
 const INITIAL_DISPATCH_LIST = [
   { id: 1, code: '8020080001', name: '高灵敏度霍尔传感器', mlot: 'MLOT202610-1', lpn: 'LPN001', supplierCode: '100021', supplierAbbr: '群创光电', batch: '20261020', qty: 5000, orderNo: 'W01110015', goodsNo: '0001805901', spot: '是', paperless: '否', wms: '是', failReason: '', dispatcher: '陈静', inspector: '李明', status: '已派单', remark: '加急件' },
@@ -322,19 +333,6 @@ const INITIAL_MATERIAL_GROUP_LIST = [
   { id: 8, code: 'G008', name: '光电耦合器件物料组', samplingPlan: 'II', updateTime: '2026-10-17 09:30:00', maintainer: '徐婷' },
   { id: 9, code: 'G009', name: '晶振时钟物料组', samplingPlan: 'S-3', updateTime: '2026-10-16 14:40:00', maintainer: '赵磊' },
   { id: 10, code: 'G010', name: '继电器/开关物料组', samplingPlan: 'I', updateTime: '2026-10-16 11:15:00', maintainer: '林芳' },
-].sort((a, b) => b.updateTime.localeCompare(a.updateTime));
-
-const INITIAL_MATERIAL_MANAGEMENT_LIST = [
-  { id: 1, group: '结构连接器物料组', code: '900000000002', name: '螺钉', spec: 'M8x2', drawingNo: '0.000.001', unit: '件', strictDays: 180, isStrict: '否', stdHours: 3, autoDispatch: '是', category: '常规检验物料', lastPatternTime: '2026-07-01 00:00:00', patternInterval: 90, nextPatternTime: '2026-10-01 00:00:00', updateTime: '2026-10-20 16:45:00', maintainer: '陈静' },
-  { id: 2, group: '电容物料组', code: '900000000003', name: '车规级多层陶瓷电容器 22uF', spec: 'CL21-22uF-16V', drawingNo: '0.000.002', unit: '件', strictDays: 180, isStrict: '否', stdHours: 3, autoDispatch: '是', category: '常规检验物料', lastPatternTime: '2026-07-01 00:00:00', patternInterval: 90, nextPatternTime: '2026-10-01 00:00:00', updateTime: '2026-10-20 14:10:00', maintainer: '周浩' },
-  { id: 3, group: '电阻物料组', code: '900000000004', name: '高精度厚膜片式电阻 10K', spec: '0805-1%-10K', drawingNo: '0.000.003', unit: '件', strictDays: 180, isStrict: '否', stdHours: 3, autoDispatch: '是', category: '常规检验物料', lastPatternTime: '2026-07-01 00:00:00', patternInterval: 90, nextPatternTime: '2026-10-01 00:00:00', updateTime: '2026-10-19 18:20:00', maintainer: '李明' },
-  { id: 4, group: '二极管/三极管物料组', code: '900000000005', name: '功率MOSFET 60V 30A', spec: 'TO-252-3L 60V/30A', drawingNo: '0.000.004', unit: '件', strictDays: 90, isStrict: '是', stdHours: 2, autoDispatch: '是', category: '加严检验物料', lastPatternTime: '2026-07-15 00:00:00', patternInterval: 60, nextPatternTime: '2026-09-15 00:00:00', updateTime: '2026-10-19 11:15:00', maintainer: '张伟' },
-  { id: 5, group: '芯片IC物料组', code: '900000000006', name: '车载电源管理IC 5V/2A', spec: 'SOP-8-EP 5V/2A', drawingNo: '0.000.005', unit: '件', strictDays: 180, isStrict: '否', stdHours: 4, autoDispatch: '是', category: '常规检验物料', lastPatternTime: '2026-07-01 00:00:00', patternInterval: 90, nextPatternTime: '2026-10-01 00:00:00', updateTime: '2026-10-18 16:05:00', maintainer: '刘洋' },
-  { id: 6, group: '电容物料组', code: '900000000007', name: '贴片铝电解电容 100uF 35V', spec: 'CD288-35V-100uF', drawingNo: '0.000.006', unit: '件', strictDays: 180, isStrict: '否', stdHours: 3, autoDispatch: '是', category: '常规检验物料', lastPatternTime: '2026-07-01 00:00:00', patternInterval: 90, nextPatternTime: '2026-10-01 00:00:00', updateTime: '2026-10-18 09:40:00', maintainer: '郭敏' },
-  { id: 7, group: '传感器组件物料组', code: '900000000008', name: '高灵敏度霍尔传感器', spec: 'HAL-S220-SOT23', drawingNo: '0.000.007', unit: '件', strictDays: 360, isStrict: '否', stdHours: 1.5, autoDispatch: '否', category: '免检物料', lastPatternTime: '2026-06-01 00:00:00', patternInterval: 180, nextPatternTime: '2026-12-01 00:00:00', updateTime: '2026-10-17 15:30:00', maintainer: '王强' },
-  { id: 8, group: '光电耦合器件物料组', code: '900000000009', name: '高速光耦 10Mbit/s', spec: 'SOIC-8 10Mbps', drawingNo: '0.000.008', unit: '件', strictDays: 180, isStrict: '否', stdHours: 2.5, autoDispatch: '是', category: '常规检验物料', lastPatternTime: '2026-07-01 00:00:00', patternInterval: 90, nextPatternTime: '2026-10-01 00:00:00', updateTime: '2026-10-17 09:10:00', maintainer: '徐婷' },
-  { id: 9, group: '芯片IC物料组', code: '900000000010', name: '车规级高压驱动芯片', spec: 'SOP-16 600V', drawingNo: '0.000.009', unit: '件', strictDays: 90, isStrict: '是', stdHours: 3.5, autoDispatch: '是', category: '加严检验物料', lastPatternTime: '2026-07-10 00:00:00', patternInterval: 60, nextPatternTime: '2026-09-10 00:00:00', updateTime: '2026-10-16 14:20:00', maintainer: '赵磊' },
-  { id: 10, group: '芯片IC物料组', code: '900000000011', name: '低压差线性稳压器 LDO 3.3V', spec: 'SOT-223 3.3V', drawingNo: '0.000.010', unit: '件', strictDays: 180, isStrict: '否', stdHours: 3, autoDispatch: '是', category: '常规检验物料', lastPatternTime: '2026-07-01 00:00:00', patternInterval: 90, nextPatternTime: '2026-10-01 00:00:00', updateTime: '2026-10-16 10:45:00', maintainer: '孙涛' },
 ].sort((a, b) => b.updateTime.localeCompare(a.updateTime));
 
 const INITIAL_ITEM_STANDARDS_LIST = [
@@ -937,6 +935,12 @@ export default function App() {
   const [mmTypeFilter, setMmTypeFilter] = useState('');
   const [mmAutoDispatchFilter, setMmAutoDispatchFilter] = useState('');
   const [materialManagementList, setMaterialManagementList] = useState(INITIAL_MATERIAL_MANAGEMENT_LIST);
+  const [mmMaintainerFilter, setMmMaintainerFilter] = useState<MaterialMaintainerFilter>('全部');
+  const mmMaintainers = getMaterialMaintainers(materialManagementList);
+  const mmMaintainerCounts = getMaterialMaintainerCounts(materialManagementList);
+  const mmCategories = getMaterialCategories(INITIAL_MATERIAL_MANAGEMENT_LIST);
+  const filteredMmList = filterMaterialsByMaintainer(materialManagementList, mmMaintainerFilter);
+  const mmSummary = getMaterialManagementSummary(filteredMmList);
   
   const [showAddMmModal, setShowAddMmModal] = useState(false);
   const [showEditMmModal, setShowEditMmModal] = useState(false);
@@ -961,20 +965,7 @@ export default function App() {
   const [mmNextPatternTimeForm, setMmNextPatternTimeForm] = useState('');
 
   const handleSearchMm = () => {
-    let filtered = INITIAL_MATERIAL_MANAGEMENT_LIST;
-    if (mmGroupFilter.trim()) {
-      filtered = filtered.filter(i => i.group.toLowerCase().includes(mmGroupFilter.trim().toLowerCase()));
-    }
-    if (mmCodeFilter.trim()) {
-      filtered = filtered.filter(i => i.code.toLowerCase().includes(mmCodeFilter.trim().toLowerCase()));
-    }
-    if (mmTypeFilter) {
-      filtered = filtered.filter(i => i.category === mmTypeFilter);
-    }
-    if (mmAutoDispatchFilter) {
-      filtered = filtered.filter(i => i.autoDispatch === mmAutoDispatchFilter);
-    }
-    setMaterialManagementList(filtered);
+    setMaterialManagementList(searchMaterialManagement(INITIAL_MATERIAL_MANAGEMENT_LIST, mmGroupFilter, mmCodeFilter, mmTypeFilter, mmAutoDispatchFilter));
   };
 
   const handleResetMm = () => {
@@ -982,6 +973,7 @@ export default function App() {
     setMmCodeFilter('');
     setMmTypeFilter('');
     setMmAutoDispatchFilter('');
+    setMmMaintainerFilter('全部');
     setMaterialManagementList(INITIAL_MATERIAL_MANAGEMENT_LIST);
   };
 
@@ -8431,9 +8423,9 @@ export default function App() {
                       className="w-36 px-3 py-1.5 border border-slate-300 rounded focus:border-blue-500 outline-none text-xs bg-white"
                     >
                       <option value="">全部</option>
-                      <option value="常规检验物料">常规检验物料</option>
-                      <option value="加严检验物料">加严检验物料</option>
-                      <option value="免检物料">免检物料</option>
+                      {mmCategories.map((category) => (
+                        <option key={category} value={category}>{category}</option>
+                      ))}
                     </select>
                   </div>
                   <div className="flex items-center space-x-2">
@@ -8448,6 +8440,12 @@ export default function App() {
                       <option value="否">否</option>
                     </select>
                   </div>
+                  <MaterialMaintainerFilterControl
+                    value={mmMaintainerFilter}
+                    maintainers={mmMaintainers}
+                    counts={mmMaintainerCounts}
+                    onChange={setMmMaintainerFilter}
+                  />
                   <div className="flex items-center space-x-2 ml-auto">
                     <button
                       onClick={handleSearchMm}
@@ -8497,6 +8495,8 @@ export default function App() {
                 </div>
               </div>
 
+              <MaterialManagementSummaryBar summary={mmSummary} />
+
               {/* Data Table Matching Screenshot image_2fff1e9e.png */}
               <div className="bg-white rounded-lg border border-slate-200 p-4 shadow-2xs space-y-3">
                 <div className="overflow-x-auto border border-slate-300">
@@ -8524,7 +8524,7 @@ export default function App() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200 text-slate-700">
-                      {materialManagementList.map((item, idx) => (
+                      {filteredMmList.map((item, idx) => (
                         <tr key={item.id} className="hover:bg-blue-50/30 transition">
                           <td className="p-2.5 text-center border-r border-slate-200">{idx + 1}</td>
                           <td className="p-2.5 text-center border-r border-slate-200">{item.group}</td>
@@ -8550,9 +8550,9 @@ export default function App() {
                         </tr>
                       ))}
                       {/* Grid Filler Rows matching screenshot image_2fff1e9e.png */}
-                      {Array.from({ length: Math.max(0, 10 - materialManagementList.length) }).map((_, i) => (
+                      {Array.from({ length: Math.max(0, 10 - filteredMmList.length) }).map((_, i) => (
                         <tr key={`empty-mm-${i}`} className="h-9">
-                          <td className="p-2.5 text-center border-r border-slate-200 text-slate-400">{materialManagementList.length + i + 1}</td>
+                          <td className="p-2.5 text-center border-r border-slate-200 text-slate-400">{filteredMmList.length + i + 1}</td>
                           <td className="border-r border-slate-200"></td>
                           <td className="border-r border-slate-200"></td>
                           <td className="border-r border-slate-200"></td>
@@ -8578,7 +8578,7 @@ export default function App() {
 
                 {/* Pagination Footer matching screenshot image_2fff1e9e.png */}
                 <div className="flex flex-wrap items-center justify-between pt-2 text-xs text-slate-500">
-                  <span>共 200 条记录 第 1 / 60 页</span>
+                  <span>共 {filteredMmList.length} 条记录 第 1 / {Math.max(1, Math.ceil(filteredMmList.length / 10))} 页</span>
                   <div className="flex items-center space-x-1">
                     <button className="w-6 h-6 flex items-center justify-center rounded border border-slate-200 text-slate-400 hover:bg-slate-100">&lt;</button>
                     <button className="px-2.5 py-0.5 bg-blue-600 text-white rounded font-medium">1</button>

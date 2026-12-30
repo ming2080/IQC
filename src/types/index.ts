@@ -322,3 +322,46 @@ export interface SamplingPlanSummary {
   /** 最近一次更新时间，无数据时为 '—' */
   latestUpdateTime: string;
 }
+
+/** 物料行（基础管理 -> 物料管理） */
+export interface MaterialManagementItem {
+  id: number;
+  group: string;
+  code: string;
+  name: string;
+  spec: string;
+  drawingNo: string;
+  unit: string;
+  strictDays: number;
+  isStrict: string;
+  stdHours: number;
+  autoDispatch: string;
+  category: string;
+  lastPatternTime: string;
+  patternInterval: number;
+  nextPatternTime: string;
+  updateTime: string;
+  maintainer: string;
+}
+
+/** 物料维护人筛选（含全部，维护人选项由当前物料清单推导） */
+export type MaterialMaintainerFilter = '全部' | string;
+
+/** 物料汇总：由当前物料组/编码/类型/自动派单/维护人筛选结果推导，筛选与增删改后自动联动 */
+export interface MaterialManagementSummary {
+  total: number;
+  /** 物料组数（去重） */
+  groupCount: number;
+  /** 物料类别数（去重） */
+  categoryCount: number;
+  /** 维护人数（去重） */
+  maintainerCount: number;
+  /** 加严检验物料数 */
+  strictCount: number;
+  /** 自动派单物料数 */
+  autoDispatchCount: number;
+  /** 标准工时合计（h，一位小数） */
+  stdHoursTotal: number;
+  /** 最近一次更新时间，无数据时为 '—' */
+  latestUpdateTime: string;
+}
