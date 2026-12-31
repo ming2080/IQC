@@ -59,7 +59,7 @@ import {
   Cell,
   ComposedChart
 } from 'recharts';
-import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter, QmAuditIqcConclusionFilter, DispatchStatusFilter, CompProgressFilter, WmsFailReasonFilter, EquipmentStatusFilter, FeedbackStatusFilter, RoleEnabledFilter, UserDepartmentFilter, EmailGroupOperatorFilter, AutoDispatchEnabledFilter, SamplingSchemeFilter, MaterialMaintainerFilter, SupplierUpdaterFilter } from './types';
+import type { InspectionConclusionFilter, DashboardMaterialSort, MyInspectionStatusFilter, MyInspectionUrgentFilter, IqcAuditConclusionFilter, QmAuditIqcConclusionFilter, DispatchStatusFilter, CompProgressFilter, WmsFailReasonFilter, EquipmentStatusFilter, FeedbackStatusFilter, RoleEnabledFilter, UserDepartmentFilter, EmailGroupOperatorFilter, AutoDispatchEnabledFilter, SamplingSchemeFilter, MaterialMaintainerFilter, SupplierUpdaterFilter, MaterialGroupSamplingPlanFilter } from './types';
 import {
   PENDING_MATERIALS,
   INSPECTING_MATERIALS,
@@ -217,6 +217,16 @@ import {
   filterSuppliersByUpdater,
   getSupplierSummary,
 } from './data/supplierList';
+import MaterialGroupSamplingPlanFilterControl from './components/MaterialGroupSamplingPlanFilterControl';
+import MaterialGroupSummaryBar from './components/MaterialGroupSummaryBar';
+import {
+  INITIAL_MATERIAL_GROUP_LIST,
+  searchMaterialGroups,
+  getMaterialGroupSamplingPlans,
+  getMaterialGroupSamplingPlanCounts,
+  filterMaterialGroupsBySamplingPlan,
+  getMaterialGroupSummary,
+} from './data/materialGroup';
 
 const INITIAL_DISPATCH_LIST = [
   { id: 1, code: '8020080001', name: '高灵敏度霍尔传感器', mlot: 'MLOT202610-1', lpn: 'LPN001', supplierCode: '100021', supplierAbbr: '群创光电', batch: '20261020', qty: 5000, orderNo: 'W01110015', goodsNo: '0001805901', spot: '是', paperless: '否', wms: '是', failReason: '', dispatcher: '陈静', inspector: '李明', status: '已派单', remark: '加急件' },
@@ -312,19 +322,6 @@ const INITIAL_SPOT_MATERIAL_LIST = [
   { id: 13, supplierCode: '101013', supplierName: '上海韦尔半导体股份有限公司', materialCode: '8020080033', materialName: '高精度图像传感器芯片', drawingNo: 'DWG-CIS-1080', spec: 'BGA-64 1080P', isConsumable: '否', consumableType: '—', consumableQty: '—', consumableStartTime: '—', consumableEndTime: '—', updateTime: '2026-10-14 15:45:00', maintainer: '吴杰' },
   { id: 14, supplierCode: '101014', supplierName: '圣邦微电子（北京）股份有限公司', materialCode: '8020080034', materialName: '超低功耗运算放大器', drawingNo: 'DWG-OPA-0033', spec: 'SOT-23-5 1.8V', isConsumable: '否', consumableType: '—', consumableQty: '—', consumableStartTime: '—', consumableEndTime: '—', updateTime: '2026-10-14 08:50:00', maintainer: '杨洋' },
   { id: 15, supplierCode: '101015', supplierName: '兆易创新科技集团股份有限公司', materialCode: '8020080035', materialName: 'SPI Flash存储芯片 128Mb', drawingNo: 'DWG-FLS-128M', spec: 'WSON-8 3V 128Mb', isConsumable: '否', consumableType: '—', consumableQty: '—', consumableStartTime: '—', consumableEndTime: '—', updateTime: '2026-10-13 14:15:00', maintainer: '郑晨' },
-].sort((a, b) => b.updateTime.localeCompare(a.updateTime));
-
-const INITIAL_MATERIAL_GROUP_LIST = [
-  { id: 1, code: 'G001', name: '电容物料组', samplingPlan: 'I', updateTime: '2026-10-20 16:30:00', maintainer: '陈静' },
-  { id: 2, code: 'G002', name: '电阻物料组', samplingPlan: 'I', updateTime: '2026-10-20 14:15:00', maintainer: '周浩' },
-  { id: 3, code: 'G003', name: '芯片IC物料组', samplingPlan: 'II', updateTime: '2026-10-19 18:20:00', maintainer: '李明' },
-  { id: 4, code: 'G004', name: '电感磁性器件物料组', samplingPlan: 'S-3', updateTime: '2026-10-19 11:45:00', maintainer: '张伟' },
-  { id: 5, code: 'G005', name: '二极管/三极管物料组', samplingPlan: 'I', updateTime: '2026-10-18 16:10:00', maintainer: '刘洋' },
-  { id: 6, code: 'G006', name: '传感器组件物料组', samplingPlan: 'S-4', updateTime: '2026-10-18 10:05:00', maintainer: '郭敏' },
-  { id: 7, code: 'G007', name: '结构连接器物料组', samplingPlan: 'I', updateTime: '2026-10-17 15:50:00', maintainer: '王强' },
-  { id: 8, code: 'G008', name: '光电耦合器件物料组', samplingPlan: 'II', updateTime: '2026-10-17 09:30:00', maintainer: '徐婷' },
-  { id: 9, code: 'G009', name: '晶振时钟物料组', samplingPlan: 'S-3', updateTime: '2026-10-16 14:40:00', maintainer: '赵磊' },
-  { id: 10, code: 'G010', name: '继电器/开关物料组', samplingPlan: 'I', updateTime: '2026-10-16 11:15:00', maintainer: '林芳' },
 ].sort((a, b) => b.updateTime.localeCompare(a.updateTime));
 
 const INITIAL_ITEM_STANDARDS_LIST = [
@@ -840,6 +837,12 @@ export default function App() {
   const [filterMgCode, setFilterMgCode] = useState('');
   const [filterMgName, setFilterMgName] = useState('');
   const [materialGroupList, setMaterialGroupList] = useState(INITIAL_MATERIAL_GROUP_LIST);
+  const [mgSamplingPlanFilter, setMgSamplingPlanFilter] = useState<MaterialGroupSamplingPlanFilter>('全部');
+  /** 抽样方案选项条数按当前清单统计，汇总随代号/名称/抽样方案筛选与增删改联动 */
+  const mgSamplingPlans = getMaterialGroupSamplingPlans(materialGroupList);
+  const mgSamplingPlanCounts = getMaterialGroupSamplingPlanCounts(materialGroupList);
+  const filteredMgList = filterMaterialGroupsBySamplingPlan(materialGroupList, mgSamplingPlanFilter);
+  const mgSummary = getMaterialGroupSummary(filteredMgList);
   const [showAddMgModal, setShowAddMgModal] = useState(false);
   const [showEditMgModal, setShowEditMgModal] = useState(false);
   const [showDeleteMgModal, setShowDeleteMgModal] = useState(false);
@@ -851,19 +854,13 @@ export default function App() {
   const [mgFormSamplingPlan, setMgFormSamplingPlan] = useState('I');
 
   const handleSearchMg = () => {
-    let filtered = INITIAL_MATERIAL_GROUP_LIST;
-    if (filterMgCode.trim()) {
-      filtered = filtered.filter(item => item.code.toLowerCase().includes(filterMgCode.trim().toLowerCase()));
-    }
-    if (filterMgName.trim()) {
-      filtered = filtered.filter(item => item.name.toLowerCase().includes(filterMgName.trim().toLowerCase()));
-    }
-    setMaterialGroupList(filtered);
+    setMaterialGroupList(searchMaterialGroups(INITIAL_MATERIAL_GROUP_LIST, filterMgCode, filterMgName));
   };
 
   const handleResetMg = () => {
     setFilterMgCode('');
     setFilterMgName('');
+    setMgSamplingPlanFilter('全部');
     setMaterialGroupList(INITIAL_MATERIAL_GROUP_LIST);
   };
 
@@ -8279,6 +8276,12 @@ export default function App() {
                       className="w-48 px-3 py-1.5 border border-slate-300 rounded focus:border-blue-500 outline-none text-xs bg-white"
                     />
                   </div>
+                  <MaterialGroupSamplingPlanFilterControl
+                    value={mgSamplingPlanFilter}
+                    samplingPlans={mgSamplingPlans}
+                    counts={mgSamplingPlanCounts}
+                    onChange={setMgSamplingPlanFilter}
+                  />
                   <div className="flex items-center space-x-2">
                     <button
                       onClick={handleSearchMg}
@@ -8322,6 +8325,8 @@ export default function App() {
                 </div>
               </div>
 
+              <MaterialGroupSummaryBar summary={mgSummary} />
+
               {/* Data Table Matching Screenshot image_956907a3.png */}
               <div className="bg-white rounded-lg border border-slate-200 p-4 shadow-2xs space-y-3">
                 <div className="overflow-x-auto border border-slate-300">
@@ -8338,7 +8343,7 @@ export default function App() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200 text-slate-700">
-                      {materialGroupList.map((item, idx) => (
+                      {filteredMgList.map((item, idx) => (
                         <tr key={item.id} className="hover:bg-blue-50/30 transition">
                           <td className="p-2.5 text-center border-r border-slate-200">{idx + 1}</td>
                           <td className="p-2.5 text-center font-mono border-r border-slate-200">{item.code}</td>
@@ -8353,9 +8358,9 @@ export default function App() {
                         </tr>
                       ))}
                       {/* Grid Filler Rows matching screenshot style */}
-                      {Array.from({ length: Math.max(0, 10 - materialGroupList.length) }).map((_, i) => (
+                      {Array.from({ length: Math.max(0, 10 - filteredMgList.length) }).map((_, i) => (
                         <tr key={`empty-${i}`} className="h-9">
-                          <td className="p-2.5 text-center border-r border-slate-200 text-slate-400">{materialGroupList.length + i + 1}</td>
+                          <td className="p-2.5 text-center border-r border-slate-200 text-slate-400">{filteredMgList.length + i + 1}</td>
                           <td className="border-r border-slate-200"></td>
                           <td className="border-r border-slate-200"></td>
                           <td className="border-r border-slate-200"></td>
@@ -8370,7 +8375,7 @@ export default function App() {
 
                 {/* Pagination Footer matching screenshot image_956907a3.png */}
                 <div className="flex flex-wrap items-center justify-between pt-2 text-xs text-slate-500">
-                  <span>共 200 条记录 第 1 / 20 页</span>
+                  <span>共 {filteredMgList.length} 条记录 第 1 / {Math.max(1, Math.ceil(filteredMgList.length / 10))} 页</span>
                   <div className="flex items-center space-x-1">
                     <button className="w-6 h-6 flex items-center justify-center rounded border border-slate-200 text-slate-400 hover:bg-slate-100">&lt;</button>
                     <button className="px-2.5 py-0.5 bg-blue-600 text-white rounded font-medium">1</button>

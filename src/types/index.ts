@@ -391,3 +391,29 @@ export interface SupplierSummary {
   /** 最近一次更新时间，无数据时为 '—' */
   latestUpdateTime: string;
 }
+
+/** 物料组行（基础管理 -> 物料组） */
+export interface MaterialGroupItem {
+  id: number;
+  code: string;
+  name: string;
+  samplingPlan: string;
+  updateTime: string;
+  maintainer: string;
+}
+
+/** 物料组抽样方案筛选（含全部，方案选项由当前物料组清单推导） */
+export type MaterialGroupSamplingPlanFilter = '全部' | string;
+
+/** 物料组汇总：由当前代号/名称/抽样方案筛选结果推导，筛选与增删改后自动联动 */
+export interface MaterialGroupSummary {
+  total: number;
+  /** 物料组代号数（去重） */
+  codeCount: number;
+  /** 抽样方案种数（去重） */
+  samplingPlanCount: number;
+  /** 维护人数（去重） */
+  maintainerCount: number;
+  /** 最近一次维护时间，无数据时为 '—' */
+  latestUpdateTime: string;
+}
